@@ -423,6 +423,9 @@ function profile(){
  <form id="hform" style="margin-top:12px"><label class="lbl" for="hName">Add a habit</label><input class="fld" id="hName" maxlength="20" placeholder="e.g. Stretch, Gratitude, Cold shower" required>
  <div class="chips" style="margin-top:10px">${ICONS.map(i=>`<button type="button" class="chip" style="padding:0;width:44px;height:44px;display:grid;place-items:center" data-act="hicon" data-i="${i}" aria-pressed="${newIcon===i}" aria-label="${i} icon">${ic(i,20)}</button>`).join('')}</div>
  <button class="btn" style="margin-top:10px">Add habit</button></form>
+ <h2 class="h2">Backup</h2><p class="muted" style="margin:-4px 0 10px">Everything is saved only on this phone. Save a backup now and then, and keep it in Files, Google Drive or a chat with yourself. Restoring replaces what's on this phone.</p>
+ <div style="display:grid;gap:8px"><button class="btn" style="background:var(--ink);color:var(--app)" data-act="backup">Save a backup file</button><label class="btn" style="display:grid;place-items:center;cursor:pointer">Restore from a backup file<input type="file" id="restore" accept=".json,application/json" style="display:none"></label></div>
+ <p class="note" style="padding:6px 0 0">${S.lastBackup?'Last backup: '+esc(S.lastBackup):'No backup saved yet.'}</p>
  <h2 class="h2">Your posts</h2></div>
  ${mine.length?`<div class="pg">${mine.map(p=>`<button style="background:${GR[p.g]}" data-act="goto" data-id="${esc(p.id)}">${esc(p.text.slice(0,70))}</button>`).join('')}</div>`:'<div class="empty">Your wins and reflections will collect here.<br><button class="btn" style="margin-top:12px;max-width:200px" data-act="compose">Share your first post</button></div>'}<div style="height:16px"></div>`}
 function render(){nav();$('#view').innerHTML=({home,explore,activity,library,profile}[S.tab]||home)();save()}
@@ -490,6 +493,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='bshare'){const b=rb;S.posts.unshift({id:'u'+Date.now(),who:S.name,mine:true,type:'Lesson',cat:B2C[b.cat],text:b.idea,note:`From ${b.t} by ${b.a}. Today I'm trying this: ${b.act}`,g:BCATS.indexOf(b.cat)%GR.length,ts:Date.now(),likes:0,cm:[]});S.read[b.id]=true;$('#reader').hidden=true;rb=null;S.tab='home';render();window.scrollTo(0,0);toast('Lesson shared to your feed',null)}
  else if(a==='bnext'){const i=BOOKS.indexOf(rb),nx=BOOKS.slice(i+1).concat(BOOKS.slice(0,i)).find(b=>!S.read[b.id])||BOOKS[(i+1)%BOOKS.length];openBook(nx.id)}
  else if(a==='bcat'){bcat=b.dataset.c;render()}
+ else if(a==='backup')doBackup();
  else if(a==='goto'){S.tab='home';render();const el=document.getElementById(id);if(el)el.scrollIntoView()}
 });
 document.addEventListener('submit',e=>{const f=e.target;
@@ -501,6 +505,17 @@ document.addEventListener('input',e=>{const id=e.target.id;if(id==='q'||id==='bq
 document.addEventListener('keydown',e=>{if(!$('#reader').hidden){if(e.key==='ArrowRight'){e.preventDefault();rGo(rIdx()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();rGo(rIdx()-1)}else if(e.key==='Escape')closeBook()}
  else if(!$('#story').hidden){if(e.key==='ArrowRight')snext();else if(e.key==='ArrowLeft')sprev();else if(e.key==='Escape')closeStory()}else if(e.key==='Escape'&&!$('#sheet').hidden)$('#sheet').hidden=true});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
+async function doBackup(){
+ const stamp=today(),name=`rise-backup-${(S.name||'you').replace(/[^a-z0-9]+/gi,'-').toLowerCase()}-${stamp}.json`;
+ const file=new File([JSON.stringify({app:'rise',v:1,saved:new Date().toISOString(),data:S})],name,{type:'application/json'});
+ S.lastBackup=stamp;save();
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Rise backup'});render();toast('Backup ready',null);return}}catch(e){if(e&&e.name==='AbortError'){return}}
+ const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);render();toast('Backup saved to downloads',null)}
+document.addEventListener('change',async e=>{if(e.target.id!=='restore')return;const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{const j=JSON.parse(await f.text()),d=j&&j.data;if(!d||!Array.isArray(d.habits)||!Array.isArray(d.posts))throw 0;
+  const prev=S;S=d;S.read=S.read||{};S.bsaved=S.bsaved||{};S.tab='profile';render();toast('Backup restored',()=>{S=prev;render()})}
+ catch(err){toast('That file isn\'t a Rise backup',null)}e.target.value=''});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 render();
 }
 </script>
