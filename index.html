@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rise — grow daily</title>
-<meta name="claude:search" content="A personal development app styled like Instagram. Daily habits appear as story circles you tap through and mark done, a feed shows wins, reflections and goals as colourful post cards you can like, comment on and save, and a profile shows streaks and a growth grid. Explore holds 30-day challenges and journaling prompts, and a Library tab offers swipeable five-minute summaries of classic self-development and business books. Also known as a habit tracker, growth journal, book summary app or self-improvement social feed.">
+<meta name="claude:search" content="A personal development app styled like Instagram. Daily habits appear as story circles you tap through and mark done, a feed shows wins, reflections and goals as colourful post cards you can like, comment on and save, and a profile shows streaks and a growth grid. Explore holds 30-day challenges and journaling prompts, and a Library tab offers swipeable five-minute summaries of classic self-development and business books. The home feed mixes your own posts with live updates from self-development writers, podcasters and YouTubers. Also known as a habit tracker, growth journal, book summary app or self-improvement social feed.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1411" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -178,6 +178,13 @@ textarea.fld{resize:vertical;min-height:84px}
 .pop.go{animation:pop .8s ease-out}
 @keyframes pop{30%{opacity:1;transform:scale(1.15)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9)}}
 .pop svg{fill:#fff;stroke:#fff;filter:drop-shadow(0 4px 12px rgba(0,0,0,.25))}
+.vis img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vis.pimg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.25),transparent 30%,transparent 45%,rgba(0,0,0,.78))}
+.vis .vt,.vis .vq{z-index:1}.vis .pop{z-index:2}
+.readon{display:inline-flex;align-items:center;min-height:32px;font-weight:600;color:var(--grow);text-decoration:none}
+.live{display:flex;align-items:center;gap:8px;padding:6px 16px 0;font-size:13px;color:var(--mute)}
+.live i{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px color-mix(in srgb,#22c55e 25%,transparent);flex:none}
+.live button{margin-left:auto;color:var(--grow);font-weight:700;height:36px;padding:0 4px;flex:none}
 .acts{display:flex;align-items:center;padding:4px 4px 0}
 .acts .sp{flex:1}.acts .on.lk{color:var(--coral)}.acts .on.lk svg,.acts .on.sv svg{fill:currentColor}
 .meta{padding:0 14px}.meta b{font-weight:600}.meta p{margin:4px 0}
@@ -258,7 +265,8 @@ const IC={
  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
  lib:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.6-.9L22 19l-3.6.9z"/>',
  left:'<path d="m15 5-7 7 7 7"/>',
- right:'<path d="m9 5 7 7-7 7"/>'
+ right:'<path d="m9 5 7 7-7 7"/>',
+ ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
 };
 const ic=(n,s=24,w=1.8)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||IC.star}</svg>`;
 const $=s=>document.querySelector(s);
@@ -308,6 +316,7 @@ const BOOKS=[
  B('b26','Rich Dad Poor Dad','Robert T. Kiyosaki','Money','Financial literacy matters more than income: buy assets, limit liabilities, and make money work for you.',['In his definition, assets put money in your pocket and liabilities take money out.','The rich buy assets. The middle class often buy liabilities they believe are assets.','Mind your own business: build your asset column alongside your job.','Learn how money works, including taxes and company structures.','Work to learn skills like sales, not only to earn a salary.'],'List your assets and liabilities using this definition, and pick one asset to grow.')];
 const BCATS=['Habits','Mind','Productivity','People','Business','Startups','Money'];
 const BG={Habits:'linear-gradient(150deg,#14532d,#22c55e)',Mind:'linear-gradient(150deg,#0f766e,#5eead4)',Productivity:'linear-gradient(150deg,#0c4a6e,#38bdf8)',People:'linear-gradient(150deg,#9f1239,#fb7185)',Business:'linear-gradient(150deg,#1c1917,#78716c)',Startups:'linear-gradient(150deg,#c2410c,#ffb020)',Money:'linear-gradient(150deg,#713f12,#eab308)'};
+BG.Health='linear-gradient(150deg,#065f46,#34d399)';
 const B2C={Habits:'Mind',Mind:'Mind',Productivity:'Career',People:'Relationships',Business:'Career',Startups:'Career',Money:'Money'};
 const hash=s=>[...String(s)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
 const av=(name,s=34)=>`<span class="av" style="--s:${s}px;background:${GR[hash(name)%GR.length]}">${esc(String(name).split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</span>`;
@@ -334,7 +343,11 @@ function seed(){
 let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 const hadLocal=!!(S&&Array.isArray(S.habits));
 if(!S||!Array.isArray(S.habits))S=seed();
-S.read=S.read||{};S.bsaved=S.bsaved||{};
+function fixS(){S.read=S.read||{};S.bsaved=S.bsaved||{};S.follow=S.follow||{};S.savedLive=S.savedLive||{};S.posts=(S.posts||[]).filter(p=>p.mine)}
+fixS();
+let LIVE=null,feedErr=false,feedAt=0;try{LIVE=JSON.parse(localStorage.getItem('rise.feed'))}catch(e){}
+const safeU=u=>/^https?:\/\//i.test(u||'')?u:'';
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
 const idb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('rise',1);r.onupgradeneeded=()=>r.result.createObjectStore('snaps');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
  const tx=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('snaps',mode),q=fn(t.objectStore('snaps'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
  return {put:(k,v)=>tx('readwrite',st=>st.put(v,k)),keys:()=>tx('readonly',st=>st.getAllKeys()),get:k=>tx('readonly',st=>st.get(k)),del:k=>tx('readwrite',st=>st.delete(k))}})();
@@ -372,13 +385,31 @@ function home(){
  <div class="prog"><b>${k===n&&n?'Perfect day. All habits done.':`${k} of ${n} habits today`}</b><span class="str">${ic('flame',20)}${st} day${st===1?'':'s'}</span><span class="pbar"><i style="width:${n?k/n*100:0}%"></i></span></div>
  ${needBackup()?`<button class="bod home-bod" style="grid-template-columns:44px 1fr" data-act="backup"><span class="ico" style="color:var(--grow)">${ic('save',22)}</span><span><small>Weekly backup</small><b style="font-size:15px">Tap to save a copy off this phone</b></span></button>`:''}
  ${bodCard(bod(),'home-bod')}
- <div class="note">Tap a circle to open the habit and mark it done. Community posts below are sample content; yours save on this device.</div>
- ${S.posts.map(postHTML).join('')||'<div class="empty">No posts yet. Share your first win.</div>'}<div style="height:16px"></div>`}
+ <div class="note">Tap a circle to open the habit and mark it done.</div>
+ ${liveBar()}
+ ${feedList()}<div style="height:16px"></div>`}
+function liveBar(){const n=LIVE&&LIVE.sources?LIVE.sources.filter(x=>x.ok&&S.follow[x.id]!==false).length:0;
+ return `<div class="live">${LIVE?`<i></i><span>Live from ${n} creator${n===1?'':'s'} · updated ${ago(LIVE.updated)}${feedErr?' · offline':''}</span>`:`<span>${feedErr?'Creator feed not available yet. Your posts are below.':'Loading creator updates…'}</span>`}<button data-act="refresh">Refresh</button></div>`}
+function feedList(){
+ const all=[...S.posts.map(p=>({ts:p.ts,h:()=>postHTML(p)})),...(LIVE&&Array.isArray(LIVE.items)?LIVE.items:[]).filter(i=>S.follow[i.src]!==false).map(i=>({ts:+i.ts||0,h:()=>liveHTML(i)}))].sort((a,b)=>b.ts-a.ts);
+ return all.map(x=>x.h()).join('')||'<div class="empty">Nothing here yet. Share your first win, or follow creators in Explore.</div>'}
+function liveHTML(i){const L=S.liked[i.id],sv=S.savedLive[i.id],u=safeU(i.url),im=safeU(i.img),t=String(i.title||''),len=t.length;
+ const verb={video:'Watch',podcast:'Listen',article:'Read'}[i.kind]||'Open',lab={video:'Video',podcast:'Podcast',article:'Article'}[i.kind]||'Post';
+ return `<article class="post" id="${esc(i.id)}">
+ <div class="ph">${av(i.name)}<div><b>${esc(i.name)}</b><small>${esc(i.cat)} · new ${esc(lab.toLowerCase())}</small></div></div>
+ <div class="vis${im?' pimg':''}" data-act="vis" data-id="${esc(i.id)}" style="background:${BG[i.cat]||GR[5]}">${im?`<img src="${esc(im)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('pimg');this.remove()">`:''}<span class="vt">${lab}</span><p class="vq ${len>90?'s':len>50?'m':''}">${esc(t)}</p><span class="pop">${ic('heart',96)}</span></div>
+ <div class="acts"><button class="ib lk ${L?'on':''}" data-act="like" data-id="${esc(i.id)}" aria-label="Like" aria-pressed="${!!L}">${ic('heart',26)}</button>${u?`<a class="ib" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${verb}" style="color:inherit">${ic('ext',24)}</a>`:''}<span class="sp"></span><button class="ib sv ${sv?'on':''}" data-act="lsave" data-id="${esc(i.id)}" aria-label="Save" aria-pressed="${!!sv}">${ic('save',25)}</button></div>
+ <div class="meta">${i.summary?`<p><b>${esc(i.name)}</b> ${esc(i.summary)}</p>`:''}${u?`<a class="readon" href="${esc(u)}" target="_blank" rel="noopener">${verb} on ${esc(host(u))}</a>`:''}<div class="ago">${ago(+i.ts||Date.now())}</div></div></article>`}
+async function loadFeed(manual){feedAt=Date.now();
+ try{const r=await fetch('feed.json',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||!Array.isArray(j.items))throw 0;LIVE=j;feedErr=false;try{localStorage.setItem('rise.feed',JSON.stringify(j))}catch(e){}if(manual)toast('Feed updated',null)}
+ catch(e){feedErr=true;if(manual)toast(LIVE?'Offline. Showing the last update.':'Creator feed not available yet',null)}
+ const ae=document.activeElement;if((S.tab==='home'||S.tab==='explore')&&!(ae&&ae.matches('input,textarea'))&&$('#sheet').hidden)render()}
 let q='';
 function explore(){
  const f=s=>s.toLowerCase().includes(q.toLowerCase());
  const ch=CH.filter(c=>f(c.t+' '+c.p)),pr=PROMPTS.filter(f);
  return `<div class="pad"><label class="srch">${ic('search',20)}<input id="q" type="search" placeholder="Search challenges and prompts" value="${esc(q)}" aria-label="Search"></label>
+ <h2 class="h2">Creators</h2>${LIVE&&Array.isArray(LIVE.sources)&&LIVE.sources.some(x=>x.ok)?LIVE.sources.filter(x=>x.ok&&f(x.name+' '+x.cat)).map(x=>{const on=S.follow[x.id]!==false;return `<div class="pr">${av(x.name,40)}<p>${esc(x.name)}<br><span class="muted" style="font-size:13px;font-weight:400">${esc(x.cat)} · ${+x.count||0} recent</span></p><button data-act="follow" data-id="${esc(x.id)}" aria-pressed="${on}" style="${on?'':'background:var(--ink);color:var(--app)'}">${on?'Following':'Follow'}</button></div>`}).join(''):'<p class="muted">Creators appear here once the live feed loads.</p>'}
  <h2 class="h2">Challenges</h2><div class="cgrid">${ch.map(c=>{const j=S.joined[c.id];let day=0;if(j){day=Math.min(c.d,Math.floor((new Date(today())-new Date(j))/864e5)+1)}
   return `<div class="cc" style="background:${GR[c.g]}"><b>${esc(c.t)}</b><p>${esc(c.p)}</p>${j?`<small>Day ${day} of ${c.d}</small><span class="cp"><i style="width:${day/c.d*100}%"></i></span>`:`<small>${c.d} days · ${c.n} joined</small>`}<button class="${j?'on':''}" data-act="join" data-id="${c.id}">${j?'Joined':'Join'}</button></div>`}).join('')||'<p class="muted">No challenges match.</p>'}</div>
  <h2 class="h2">Journal prompts</h2>${pr.map(p=>`<div class="pr"><span class="ico">${ic('pen',20)}</span><p>${esc(p)}</p><button data-act="prompt" data-p="${esc(p)}">Write</button></div>`).join('')||'<p class="muted">No prompts match.</p>'}</div>`}
@@ -430,6 +461,7 @@ function profile(){
  <form id="hform" style="margin-top:12px"><label class="lbl" for="hName">Add a habit</label><input class="fld" id="hName" maxlength="20" placeholder="e.g. Stretch, Gratitude, Cold shower" required>
  <div class="chips" style="margin-top:10px">${ICONS.map(i=>`<button type="button" class="chip" style="padding:0;width:44px;height:44px;display:grid;place-items:center" data-act="hicon" data-i="${i}" aria-pressed="${newIcon===i}" aria-label="${i} icon">${ic(i,20)}</button>`).join('')}</div>
  <button class="btn" style="margin-top:10px">Add habit</button></form>
+ ${Object.keys(S.savedLive).length?`<h2 class="h2">Saved from creators</h2>${Object.values(S.savedLive).sort((a,b)=>b.ts-a.ts).map(i=>`<div class="pr"><span class="ico">${ic('save',18)}</span><p>${esc(i.title)}<br><span class="muted" style="font-size:13px;font-weight:400">${esc(i.name)}</span></p>${safeU(i.url)?`<a class="readon" href="${esc(i.url)}" target="_blank" rel="noopener">Open</a>`:''}</div>`).join('')}`:''}
  <h2 class="h2">Backup</h2><p class="muted" style="margin:-4px 0 10px">Everything is saved only on this phone. Save a backup now and then, and keep it in Files, Google Drive or a chat with yourself. Restoring replaces what's on this phone.</p>
  <div style="display:grid;gap:8px"><button class="btn" style="background:var(--ink);color:var(--app)" data-act="backup">Save a backup file</button><label class="btn" style="display:grid;place-items:center;cursor:pointer">Restore from a backup file<input type="file" id="restore" accept=".json,application/json" style="display:none"></label></div>
  <p class="note" style="padding:6px 0 0">${S.lastBackup?'Last backup file: '+esc(S.lastBackup):'No backup file saved yet.'}</p>
@@ -505,7 +537,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='bnext'){const i=BOOKS.indexOf(rb),nx=BOOKS.slice(i+1).concat(BOOKS.slice(0,i)).find(b=>!S.read[b.id])||BOOKS[(i+1)%BOOKS.length];openBook(nx.id)}
  else if(a==='bcat'){bcat=b.dataset.c;render()}
  else if(a==='backup')doBackup();
- else if(a==='snap'){const k=b.dataset.k;idb.get(k).then(v=>{if(!v||!v.data)return toast('Snapshot not found',null);const prev=S;S=v.data;S.read=S.read||{};S.bsaved=S.bsaved||{};S.tab='profile';render();toast('Rolled back to '+(k===today()?'today':k),()=>{S=prev;render()})}).catch(()=>toast('Could not open snapshots',null))}
+ else if(a==='refresh')loadFeed(true);
+ else if(a==='follow'){S.follow[id]=S.follow[id]===false;render();toast(S.follow[id]===false?'Unfollowed':'Following',null)}
+ else if(a==='lsave'){const it=LIVE&&LIVE.items.find(x=>x.id===id);if(S.savedLive[id])delete S.savedLive[id];else if(it)S.savedLive[id]=it;render();toast(S.savedLive[id]?'Saved to your profile':'Removed from saved',null)}
+ else if(a==='snap'){const k=b.dataset.k;idb.get(k).then(v=>{if(!v||!v.data)return toast('Snapshot not found',null);const prev=S;S=v.data;fixS();S.tab='profile';render();toast('Rolled back to '+(k===today()?'today':k),()=>{S=prev;render()})}).catch(()=>toast('Could not open snapshots',null))}
  else if(a==='goto'){S.tab='home';render();const el=document.getElementById(id);if(el)el.scrollIntoView()}
 });
 document.addEventListener('submit',e=>{const f=e.target;
@@ -525,13 +560,15 @@ async function doBackup(){
  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);render();toast('Backup saved to downloads',null)}
 document.addEventListener('change',async e=>{if(e.target.id!=='restore')return;const f=e.target.files&&e.target.files[0];if(!f)return;
  try{const j=JSON.parse(await f.text()),d=j&&j.data;if(!d||!Array.isArray(d.habits)||!Array.isArray(d.posts))throw 0;
-  const prev=S;S=d;S.read=S.read||{};S.bsaved=S.bsaved||{};S.tab='profile';render();toast('Backup restored',()=>{S=prev;render()})}
+  const prev=S;S=d;fixS();S.tab='profile';render();toast('Backup restored',()=>{S=prev;render()})}
  catch(err){toast('That file isn\'t a Rise backup',null)}e.target.value=''});
 function needBackup(){const mine=S.posts.some(p=>p.mine);if(!mine&&totalDone()<40)return false;if(!S.lastBackup)return true;return (new Date(today())-new Date(S.lastBackup))/864e5>=7}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+loadFeed(false);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-feedAt>10*60e3)loadFeed(false)});
 render();
 (async()=>{try{const ks=(await idb.keys()).map(String).sort();snapDays=ks.slice().reverse();
- if(!hadLocal&&ks.length){const v=await idb.get(ks[ks.length-1]);if(v&&v.data&&Array.isArray(v.data.habits)){S=v.data;S.read=S.read||{};S.bsaved=S.bsaved||{};render();toast('Your data was recovered from an automatic snapshot',null);return}}
+ if(!hadLocal&&ks.length){const v=await idb.get(ks[ks.length-1]);if(v&&v.data&&Array.isArray(v.data.habits)){S=v.data;fixS();render();toast('Your data was recovered from an automatic snapshot',null);return}}
  if(S.tab==='profile')render();snap()}catch(e){}})();
 }
 </script>

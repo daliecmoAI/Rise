@@ -1,0 +1,12 @@
+[
+  {"id": "seth", "name": "Seth Godin", "cat": "Mind", "url": "https://seths.blog/feed/"},
+  {"id": "newport", "name": "Cal Newport", "cat": "Productivity", "url": "https://calnewport.com/feed/"},
+  {"id": "fs", "name": "Farnam Street", "cat": "Mind", "url": "https://fs.blog/feed/"},
+  {"id": "manson", "name": "Mark Manson", "cat": "Mind", "url": "https://markmanson.net/feed"},
+  {"id": "holiday", "name": "Ryan Holiday", "cat": "Mind", "url": "https://ryanholiday.net/feed/"},
+  {"id": "ferriss", "name": "Tim Ferriss", "cat": "Productivity", "url": "https://tim.blog/feed/"},
+  {"id": "huberman", "name": "Huberman Lab", "cat": "Health", "url": "https://feeds.megaphone.fm/hubermanlab"},
+  {"id": "abdaal", "name": "Ali Abdaal", "cat": "Productivity", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCoOae5nYA7VqaXzerajD0lg"},
+  {"id": "warikoo", "name": "Ankur Warikoo", "cat": "Money", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCRzYN32xtBf3Yxsx5BvJWJw"},
+  {"id": "doac", "name": "The Diary of a CEO", "cat": "Business", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCGq-a57w-aPwyi3pW7XLiHw"}
+]
