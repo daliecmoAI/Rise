@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rise — grow daily</title>
+<meta name="claude:search" content="A personal development app styled like Instagram. Daily habits appear as story circles you tap through and mark done, a feed shows wins, reflections and goals as colourful post cards you can like, comment on and save, and a profile shows streaks and a growth grid. Explore holds 30-day challenges and journaling prompts, and a Library tab offers swipeable five-minute summaries of classic self-development and business books. Also known as a habit tracker, growth journal, book summary app or self-improvement social feed.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1411" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rise">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, encouraging, social — a real shipped consumer app, not a dashboard.
+   IDEA: Instagram's grammar (stories, feed, grid) repurposed for growth: stories are today's habits.
+   PICTURE: the working app itself — story rings that close as you complete habits, post cards as bold colour fields.
+   COLOUR and TYPE: white/near-black app, sunrise ring (coral→amber→green), green for growth; Sora wordmark + Inter.
+   LAYOUT: single phone column (max 470px) centred, sticky top bar and bottom tab bar. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eee9,#060807);--app:light-dark(#fff,#0f1411);--ink:light-dark(#121614,#eef2ee);--mute:light-dark(#66706a,#97a39c);--line:light-dark(#e3e8e4,#222a25);--soft:light-dark(#f2f5f2,#18201b);--grow:light-dark(#15803d,#4ade80);--coral:#ff5a3c;--ring:conic-gradient(from 200deg,#ff5a3c,#ffb020,#22c55e,#ff5a3c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--grow);outline-offset:2px;border-radius:8px}
+.app{max-width:470px;margin:0 auto;min-height:100dvh;background:var(--app);display:flex;flex-direction:column;position:relative}
+@media(min-width:520px){.app{border-inline:1px solid var(--line)}}
+.av{width:var(--s);height:var(--s);border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:calc(var(--s)*.38);flex:none}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
+.muted{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--app);display:flex;align-items:center;gap:4px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--line)}
+.logo{font:700 26px/1 Sora,Inter,sans-serif;letter-spacing:-.03em;margin-right:auto;display:flex;align-items:center;gap:6px}
+.logo i{width:10px;height:10px;border-radius:50%;background:var(--ring)}
+.dot{position:relative}.dot::after{content:"";position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--coral);border:2px solid var(--app)}
+</style>
+<header class="top">
+  <div class="logo">Rise<i></i></div>
+  <button class="ib" data-act="compose" aria-label="New post" id="tPlus"></button>
+  <button class="ib dot" data-act="tab" data-tab="activity" aria-label="Activity" id="tHeart"></button>
+</header>
+
+<main id="view" style="flex:1"></main>
+
+<style>
+.nav{position:sticky;bottom:0;z-index:5;background:var(--app);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:2px 4px calc(2px + env(safe-area-inset-bottom))}
+.nav button{height:52px;display:grid;place-items:center;color:var(--mute)}
+.nav button[aria-current=page]{color:var(--ink)}
+.nav button[aria-current=page] svg{stroke-width:2.4}
+</style>
+<nav class="nav" id="nav" aria-label="Main"></nav>
+
+<style>
+.story{position:fixed;inset:0;z-index:20;background:#000;display:flex;justify-content:center}
+.story[hidden]{display:none}
+.sbox{position:relative;width:100%;max-width:470px;height:100%;display:flex;flex-direction:column;color:#fff;padding:12px 14px 28px;background:var(--sg)}
+.bars{display:flex;gap:4px}.bars span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
+.bars span i{display:block;height:100%;width:0;background:#fff}
+.bars .past i{width:100%}.bars .cur i{animation:fill 6s linear forwards}
+@keyframes fill{to{width:100%}}
+.shead{display:flex;align-items:center;gap:10px;margin-top:12px;position:relative;z-index:2}
+.shead b{font-weight:600}.shead .ib{margin-left:auto;color:#fff}
+.sbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:0 12px}
+.sicon{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.sbody h2{font:700 40px/1.05 Sora,sans-serif;margin:0;letter-spacing:-.02em}
+.sbody p{font-size:19px;max-width:28ch;margin:0;opacity:.92}
+.sdone{position:relative;z-index:2;align-self:center;min-width:220px;height:52px;border-radius:26px;background:#fff;color:#111;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:center;padding:0 22px}
+.sdone.on{background:rgba(255,255,255,.2);color:#fff;box-shadow:inset 0 0 0 1.5px #fff}
+.zone{position:absolute;top:70px;bottom:100px;width:35%;z-index:1}.zl{left:0}.zr{right:0}
+</style>
+<div class="story" id="story" hidden role="dialog" aria-label="Habit story"><div class="sbox" id="sbox"></div></div>
+
+<style>
+.reader{position:fixed;inset:0;z-index:20;background:#000;display:flex;justify-content:center}
+.reader[hidden]{display:none}
+.rbox{width:100%;max-width:470px;height:100%;display:flex;flex-direction:column;background:#0b0e0c;color:#fff}
+.rtop{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 4px}
+.rtop .ib{color:#fff}.rtop div{flex:1;line-height:1.2}.rtop b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtop small{opacity:.7;font-size:13px}
+.rtop>span{font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
+.rtrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;outline:none}
+.rtrack::-webkit-scrollbar{display:none}
+.rs{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px 28px 20px;background:var(--rg);position:relative;overflow:hidden}
+.rs::before{content:"";position:absolute;width:80%;aspect-ratio:1;right:-25%;top:-15%;border-radius:50%;background:rgba(255,255,255,.1)}
+.rs>*{position:relative}
+.rs small{font-weight:700;font-size:13px;opacity:.85}
+.rs h2{font:700 38px/1.05 Sora,sans-serif;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.rs .ra{margin:0;font-size:17px;opacity:.9}
+.rbig{margin-top:18px;padding:18px;border-radius:16px;background:rgba(0,0,0,.2)}
+.rbig p{margin:6px 0 0;font-size:19px;line-height:1.35;font-weight:500}
+.rn{font:700 88px/1 Sora,sans-serif;opacity:.35}
+.rk{font:600 24px/1.3 Sora,sans-serif;margin:0;text-wrap:pretty}
+.rbtns{display:grid;gap:10px;margin-top:16px}
+.rbtns button{height:48px;border-radius:24px;background:#fff;color:#111;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.rbtns button.ghost{background:rgba(0,0,0,.22);color:#fff}
+.rbtns button.on{background:rgba(255,255,255,.22);color:#fff;box-shadow:inset 0 0 0 1.5px #fff}
+.rfoot{display:flex;align-items:center;justify-content:space-between;padding:6px 8px calc(10px + env(safe-area-inset-bottom))}
+.rfoot .ib{color:#fff}.rfoot .ib:disabled{opacity:.3}
+.dots{display:flex;gap:6px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3);transition:width .2s}.dots i.on{background:#fff;width:20px;border-radius:4px}
+</style>
+<div class="reader" id="reader" hidden role="dialog" aria-label="Book summary"><div class="rbox" id="rbox"></div></div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sform{width:100%;max-width:470px;max-height:94dvh;overflow:auto;background:var(--app);border-radius:20px 20px 0 0;padding:0 16px 24px;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.shbar{position:sticky;top:0;background:var(--app);display:flex;align-items:center;justify-content:space-between;height:56px;border-bottom:1px solid var(--line);margin:0 -16px 14px;padding:0 8px}
+.shbar b{font-size:17px}.shbar .go{color:var(--grow);font-weight:700;padding:0 12px;height:44px}
+.lbl{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 6px}
+.fld{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+textarea.fld{resize:vertical;min-height:84px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--app);border-color:var(--ink)}
+.sw{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
+.sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <form class="sform" id="cform" autocomplete="off">
+    <div class="shbar"><button type="button" class="ib" data-act="closeSheet" aria-label="Cancel" id="xBtn"></button><b id="shTitle">New post</b><button class="go" type="submit">Share</button></div>
+    <div id="cprev"></div>
+    <label class="lbl" for="cText">Headline</label>
+    <textarea class="fld" id="cText" maxlength="160" placeholder="What moved you forward today?" required></textarea>
+    <label class="lbl" for="cNote">Caption (optional)</label>
+    <input class="fld" id="cNote" maxlength="220" placeholder="Add context, what you learned…">
+    <span class="lbl">Type</span><div class="chips" id="cType"></div>
+    <label class="lbl" for="cCat">Area of life</label>
+    <select class="fld" id="cCat"></select>
+    <span class="lbl">Colour</span><div class="chips" id="cGrad"></div>
+  </form>
+</div>
+
+<style>
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--app);padding:10px 10px 10px 16px;border-radius:14px;display:flex;align-items:center;gap:12px;font-weight:500;width:max-content;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}.toast button{font-weight:700;color:var(--coral);height:36px;padding:0 8px}
+</style>
+<div class="toast" id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+
+</div>
+
+<style>
+/* home */
+.stories{display:flex;gap:14px;overflow-x:auto;padding:12px 14px 10px;scrollbar-width:none;scroll-snap-type:x proximity}
+.stories::-webkit-scrollbar{display:none}
+.st{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:5px;scroll-snap-align:start;font-size:12.5px}
+.st .rg{width:70px;height:70px;border-radius:50%;padding:3px;background:var(--ring);display:grid}
+.st.done .rg{background:var(--line)}
+.st .in{border-radius:50%;background:var(--app);padding:3px;display:grid}
+.st .ci{border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--ink);position:relative}
+.st.done .ci{color:var(--mute)}
+.st .ck{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:var(--grow);color:#fff;display:grid;place-items:center;border:2px solid var(--app)}
+.st span:last-child{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st.add .rg{background:none;border:1.5px dashed var(--mute)}
+.prog{margin:4px 14px 8px;padding:14px 16px;border-radius:16px;background:var(--soft);display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+.prog b{font-size:16px}.prog .str{display:flex;align-items:center;gap:4px;font-weight:700;color:var(--coral)}
+.pbar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb020,#22c55e);border-radius:4px;transition:width .4s}
+.note{font-size:13px;color:var(--mute);padding:6px 16px 0}
+.post{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.ph{display:flex;align-items:center;gap:10px;padding:0 6px 8px 14px}
+.ph div{flex:1;line-height:1.25}.ph b{font-weight:600}.ph small{display:block;color:var(--mute);font-size:13px}
+.vis{position:relative;aspect-ratio:1;display:flex;flex-direction:column;justify-content:flex-end;padding:28px;color:#fff;user-select:none;overflow:hidden;cursor:pointer}
+.vis::before{content:"";position:absolute;width:70%;aspect-ratio:1;right:-18%;top:-18%;border-radius:50%;background:rgba(255,255,255,.12)}
+.vt{position:absolute;top:22px;left:24px;font-weight:700;font-size:13px;background:rgba(0,0,0,.18);padding:5px 12px;border-radius:20px}
+.vq{position:relative;font:700 27px/1.15 Sora,sans-serif;margin:0;letter-spacing:-.015em;text-wrap:balance}
+.vq.m{font-size:22px}.vq.s{font-size:18px}
+.pop{position:absolute;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none}
+.pop.go{animation:pop .8s ease-out}
+@keyframes pop{30%{opacity:1;transform:scale(1.15)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9)}}
+.pop svg{fill:#fff;stroke:#fff;filter:drop-shadow(0 4px 12px rgba(0,0,0,.25))}
+.acts{display:flex;align-items:center;padding:4px 4px 0}
+.acts .sp{flex:1}.acts .on.lk{color:var(--coral)}.acts .on.lk svg,.acts .on.sv svg{fill:currentColor}
+.meta{padding:0 14px}.meta b{font-weight:600}.meta p{margin:4px 0}
+.cm{font-size:14px;margin:3px 0}.ago{font-size:12.5px;color:var(--mute);margin-top:4px}
+.cf{display:none;gap:8px;padding:8px 14px 0}.cf.open{display:flex}
+.cf input{flex:1;font-size:16px;padding:10px 14px;border-radius:22px;border:1px solid var(--line);background:var(--soft)}
+.cf button{color:var(--grow);font-weight:700;padding:0 8px}
+/* explore */
+.pad{padding:14px}
+.h2{font:700 22px/1.1 Sora,sans-serif;margin:18px 0 10px;letter-spacing:-.01em}
+.srch{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:0 12px;color:var(--mute)}
+.srch input{flex:1;border:0;background:none;height:44px;font-size:16px;outline:none;color:var(--ink)}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cc{border-radius:16px;padding:14px;color:#fff;min-height:170px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.cc b{font:700 17px/1.15 Sora,sans-serif}.cc p{margin:0;font-size:13px;opacity:.9;flex:1}
+.cc small{font-size:12.5px;opacity:.85}
+.cc button{height:38px;border-radius:19px;background:#fff;color:#111;font-weight:700;font-size:14px}
+.cc button.on{background:rgba(0,0,0,.25);color:#fff}
+.cc .cp{height:5px;border-radius:3px;background:rgba(255,255,255,.3)}.cc .cp i{display:block;height:100%;background:#fff;border-radius:3px}
+.pr{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.pr p{flex:1;margin:0;font-weight:500}.pr button{height:36px;padding:0 14px;border-radius:18px;background:var(--soft);font-weight:600;font-size:14px}
+/* library */
+.bod{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:center;text-align:left;width:100%;padding:12px;border-radius:16px;background:var(--soft);margin-bottom:14px}
+.home-bod{margin:0 14px 4px;width:calc(100% - 28px)}
+.bod small{font-size:12.5px;font-weight:700;color:var(--coral)}.bod b{display:block;font:700 17px/1.2 Sora,sans-serif;margin:2px 0 4px}
+.bod p{margin:0 0 6px;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bod .go{font-size:13.5px;font-weight:700;color:var(--grow)}
+.bc{aspect-ratio:2/3;border-radius:6px 12px 12px 6px;padding:10px 10px 10px 14px;color:#fff;display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden;text-align:left;box-shadow:inset 4px 0 0 rgba(0,0,0,.18),0 6px 14px -8px rgba(0,0,0,.5)}
+.bc small{font-size:12.5px;font-weight:600;opacity:.85}
+.bc b{font:700 14px/1.15 Sora,sans-serif;flex:1;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.bc i{font-style:normal;font-size:12.5px;opacity:.9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bc .rd{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--grow,#15803d);display:grid;place-items:center}
+.bc.sm b{font-size:12.5px;-webkit-line-clamp:4}.bc.sm small,.bc.sm i{display:none}
+.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin-top:12px}
+.bk{display:flex;flex-direction:column;gap:5px}.bk .bm{font-size:12.5px;color:var(--mute);text-align:left}
+.cscroll{display:flex;gap:8px;overflow-x:auto;margin:12px -14px 0;padding:0 14px 2px;scrollbar-width:none}.cscroll::-webkit-scrollbar{display:none}.cscroll .chip{flex:none}
+/* activity */
+.ar{display:flex;align-items:center;gap:12px;padding:10px 14px}.ar p{flex:1;margin:0}.ar b{font-weight:600}
+.ar.hl{background:var(--soft);border-radius:14px;margin:10px 14px;padding:14px}
+/* profile */
+.prof{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;padding:16px 14px 6px}
+.prof .rg{padding:3px;border-radius:50%;background:var(--ring);display:inline-grid}.prof .rg>span{border:3px solid var(--app)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.stats b{display:block;font-size:18px}.stats span{font-size:13px;color:var(--mute)}
+.bio{padding:4px 14px}.bio b{font-weight:600}.bio p{margin:2px 0}
+.btn{height:40px;border-radius:10px;background:var(--soft);font-weight:600;font-size:14px;width:100%}
+.heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.heat i{aspect-ratio:1;border-radius:6px;background:var(--soft)}
+.heat .l1{background:color-mix(in srgb,var(--grow) 28%,var(--soft))}.heat .l2{background:color-mix(in srgb,var(--grow) 52%,var(--soft))}.heat .l3{background:color-mix(in srgb,var(--grow) 76%,var(--soft))}.heat .l4{background:var(--grow)}
+.heat .t{box-shadow:inset 0 0 0 2px var(--coral)}
+.hrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.hrow span{flex:1;font-weight:500}
+.ico{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:8px}
+.pg button{aspect-ratio:1;color:#fff;padding:8px;font:600 13px/1.2 Inter,sans-serif;text-align:left;display:flex;align-items:flex-end;overflow:hidden}
+.empty{padding:30px 14px;text-align:center;color:var(--mute)}
+</style>
+
+<script>
+{
+const IC={
+ med:'<circle cx="12" cy="5.5" r="2.5"/><path d="M4 20c2.5-1.2 5-1.8 8-1.8s5.5.6 8 1.8M7.5 15.5 12 11l4.5 4.5M5 13l2.5 2.5M19 13l-2.5 2.5"/>',
+ book:'<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',
+ lift:'<path d="M6.5 7v10M17.5 7v10M3 9.5v5M21 9.5v5M6.5 12h11"/>',
+ water:'<path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3z"/>',
+ pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+ moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+ star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
+ heart:'<path d="M12 20s-7.5-4.6-9.2-9.3A5 5 0 0 1 12 7a5 5 0 0 1 9.2 3.7C19.5 15.4 12 20 12 20z"/>',
+ chat:'<path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/>',
+ save:'<path d="M6 3.5h12v17l-6-4-6 4z"/>',
+ home:'<path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+ plus:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+ flame:'<path d="M12 22c4 0 7-3 7-7 0-4.5-3-6.5-4.5-10.5C12.5 6.5 12 8.5 12 10.5 11 9.5 10 8.5 9.8 6.5 7.5 8.5 5 11.5 5 15c0 4 3 7 7 7z"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ lib:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.6-.9L22 19l-3.6.9z"/>',
+ left:'<path d="m15 5-7 7 7 7"/>',
+ right:'<path d="m9 5 7 7-7 7"/>'
+};
+const ic=(n,s=24,w=1.8)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||IC.star}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>dk(new Date());
+const GR=['linear-gradient(145deg,#ff5a3c,#ffb020)','linear-gradient(145deg,#14532d,#22c55e)','linear-gradient(145deg,#0c4a6e,#38bdf8)','linear-gradient(145deg,#0f766e,#5eead4)','linear-gradient(145deg,#9f1239,#fb7185)','linear-gradient(145deg,#1c1917,#78716c)'];
+const CATS=['Mind','Body','Career','Relationships','Money','Craft'];
+const TYPES=['Win','Reflection','Goal','Lesson'];
+const ICONS=['med','book','lift','water','pen','moon','sun','star'];
+const CH=[
+ {id:'c1',t:'30 days of 5 a.m.',d:30,n:'12.4k',g:0,p:'Own the first hour before the world wakes.'},
+ {id:'c2',t:'Read 20 pages',d:30,n:'31k',g:2,p:'A book a fortnight, one sitting at a time.'},
+ {id:'c3',t:'No-phone mornings',d:21,n:'8.9k',g:5,p:'First hour screen-free. Notice the difference.'},
+ {id:'c4',t:'10k steps',d:30,n:'44k',g:1,p:'Walk your way to clearer thinking.'},
+ {id:'c5',t:'Gratitude x3',d:14,n:'19k',g:4,p:'Three specific things, every night.'},
+ {id:'c6',t:'Deep work block',d:21,n:'6.2k',g:3,p:'90 focused minutes on your one thing.'}];
+const PROMPTS=['What did I avoid today, and why?','Which small win am I underrating?','What would my future self thank me for?','Where did I spend energy that didn\'t matter?','Who helped me grow this week?','What belief is quietly holding me back?'];
+const ACT=[['Aanya Rao','cheered your 5-day streak','5m'],['Kabir Mehta','liked your reflection','1h'],['Rise','You joined "Read 20 pages" — day 1 starts now','3h'],['Meera Iyer','started following you','1d'],['Dev Patel','commented: "Same struggle. Keep going!"','2d']];
+const B=(id,t,a,cat,idea,keys,act)=>({id,t,a,cat,idea,keys,act,mins:5});
+const BOOKS=[
+ B('b1','Atomic Habits','James Clear','Habits','Tiny improvements repeated daily compound into remarkable results. Fix your systems, not your goals.',['Getting 1% better each day compounds into dramatic change over a year. Small habits are the interest on self-improvement.','Goals set the direction, but systems, the daily processes, are what actually produce progress.','The deepest change is identity-based: decide who you want to become, then prove it to yourself with small wins.','Build good habits with four laws: make them obvious, attractive, easy and satisfying. Invert the laws to break bad ones.','Use the two-minute rule: shrink any new habit until starting it takes less than two minutes.'],'Stack one habit onto an existing one: "After I pour my morning tea, I will ___ for two minutes."'),
+ B('b2','Deep Work','Cal Newport','Productivity','Focusing without distraction on hard tasks is rare and valuable, so train it like a skill.',['Deep work creates new value and improves your skills. Shallow work like email and admin is easy to replicate.','Switching tasks leaves "attention residue": part of your mind stays on the last task and quality drops.','Pick a depth philosophy that fits your life: monastic, bimodal, rhythmic or journalistic.','Embrace boredom. Reaching for your phone at every pause weakens your ability to concentrate.','Schedule your whole workday in blocks, and end with a shutdown ritual so your mind can rest.'],'Block a 90-minute deep-work session tomorrow morning with your phone in another room and one clear outcome.'),
+ B('b3','The 7 Habits of Highly Effective People','Stephen R. Covey','People','Lasting effectiveness comes from character and principles, moving you from dependence to independence to interdependence.',['Be proactive: put your energy into your circle of influence, not the things you cannot control.','Begin with the end in mind: define your values and write a personal mission statement.','Put first things first: do important-but-not-urgent work before it turns into a crisis.','Think win-win, seek to understand others before being understood, and combine strengths (synergy).','Sharpen the saw: keep renewing yourself physically, mentally, socially and spiritually.'],'List three important-but-not-urgent tasks and schedule one of them this week.'),
+ B('b4','Mindset','Carol S. Dweck','Mind','Believing that abilities can be developed changes how you handle challenge, effort and failure.',['A fixed mindset treats talent as set, so every test becomes a verdict on your worth.','A growth mindset treats ability as something built through effort, strategy and help from others.','Praise process and effort, not intelligence. Being praised as "smart" makes people avoid challenges.','Failure is information, not identity. Ask what it is teaching you.','Everyone is a mix of both mindsets. Notice what triggers your fixed mindset and answer it back.'],'The next time you think "I\'m not good at this", add the word "yet" and name one next step.'),
+ B('b5','Thinking, Fast and Slow','Daniel Kahneman','Mind','Your mind runs two systems, fast intuition and slow deliberation, and the fast one makes predictable errors.',['System 1 is automatic and effortless. System 2 is deliberate, effortful and easily tired.','Anchoring: the first number you see heavily sways later estimates, even when it is random.','Availability: we judge how likely something is by how easily examples come to mind.','Loss aversion: a loss hurts roughly twice as much as an equal gain feels good.','For important decisions, slow down: check base rates and run a pre-mortem.'],'Before your next big decision, imagine it has failed a year from now and list the reasons why.'),
+ B('b6','The Lean Startup','Eric Ries','Startups','A startup is an experiment: build the smallest thing that tests your riskiest assumption, measure, and learn fast.',['Validated learning, not output, is the true measure of a startup\'s progress.','Build, measure, learn: shorten this loop so you learn faster than you spend.','A minimum viable product tests a hypothesis with the least possible effort.','Track actionable metrics like cohorts and conversion, not vanity metrics like total sign-ups.','Hold regular pivot-or-persevere decisions based on evidence.'],'Write down your riskiest business assumption and design a test you can run within a week.'),
+ B('b7','Zero to One','Peter Thiel','Startups','The greatest value comes from creating something new, not from copying what already works.',['Ask yourself: what important truth do very few people agree with you on?','Competition erodes profit. Aim to dominate a small market, then expand from there.','Lasting advantages come from proprietary technology, network effects, economies of scale and brand.','A definite plan beats hoping for luck. The future is something you build on purpose.','Distribution matters as much as the product. Great products still have to be sold.'],'In one sentence, describe the smallest market your product could dominate completely.'),
+ B('b8','Good to Great','Jim Collins','Business','Great companies pair humble, determined leaders with disciplined people, disciplined thinking and disciplined action.',['The best ("Level 5") leaders combine personal humility with fierce professional will.','First who, then what: get the right people on board before deciding where to go.','Face the brutal facts while keeping faith that you will prevail in the end.','Find your hedgehog concept: what you can be best at, what drives your economics, and what you are passionate about.','The flywheel: greatness builds from many consistent pushes, not from one dramatic moment.'],'Write your hedgehog: the overlap of what you are best at, what earns money, and what you love.'),
+ B('b9','The Psychology of Money','Morgan Housel','Money','Doing well with money depends less on intelligence than on behaviour, patience and humility.',['Everyone\'s money decisions make sense in light of their own life experience.','Compounding needs time. Staying invested matters more than chasing the highest returns.','Getting rich and staying rich take different skills. Staying rich needs frugality and a healthy fear of losing it.','Real wealth is mostly invisible: it is the money you did not spend.','Save without needing a specific reason. A margin of safety buys freedom and options.'],'Set up an automatic savings transfer on payday so the decision is made once.'),
+ B('b10','Essentialism','Greg McKeown','Productivity','Do less, but better: work out what truly matters and cut the rest.',['If you don\'t set your priorities, someone else will set them for you.','Most things are noise. A few things are exceptionally valuable.','Use a strict filter: if something is not a clear yes, treat it as a no.','Declining gracefully is a skill. Trade a little popularity for respect.','Build buffers and routines so the essential work happens almost automatically.'],'Look at this week\'s commitments and cancel or decline one that is not a clear yes.'),
+ B('b11','The Power of Habit','Charles Duhigg','Habits','Habits run on a loop of cue, routine and reward. Change the routine and you change the habit.',['The brain turns repeated behaviours into automatic loops to save effort.','Craving drives the loop: anticipating the reward is what makes habits stick.','The golden rule: keep the same cue and reward, and swap in a new routine.','Keystone habits like exercise set off positive changes in other areas.','Belief, often supported by a group, helps a change hold up under stress.'],'For one bad habit, write down its cue and the real reward, then pick a healthier routine for the same cue.'),
+ B('b12','Man\'s Search for Meaning','Viktor E. Frankl','Mind','Even in extreme suffering, we keep the freedom to choose our attitude and find meaning.',['Frankl survived the Nazi camps and saw that prisoners with a reason to live endured more.','We cannot always control what happens, but we can choose how we respond.','Meaning comes from work, from love, and from the attitude we take towards suffering we cannot avoid.','His logotherapy holds that our main drive is meaning, not pleasure or power.','Success and happiness come as side effects of dedication to something bigger than yourself.'],'Write one sentence about what, or who, gives your current work meaning.'),
+ B('b13','How to Win Friends and Influence People','Dale Carnegie','People','People respond to genuine interest, appreciation and respect far more than to argument.',['Don\'t criticise, condemn or complain. It only makes people defensive.','Give honest, sincere appreciation.','Be genuinely interested in others, and remember and use their names.','Talk about what interests the other person, and let them do most of the talking.','Avoid arguments, admit your mistakes quickly, and let others save face.'],'In your next conversation, ask two follow-up questions before you share anything about yourself.'),
+ B('b14','Never Split the Difference','Chris Voss','People','A former FBI hostage negotiator shows that negotiation runs on emotion and listening.',['Tactical empathy: show that you understand the other side\'s feelings and point of view.','Mirroring: repeat their last few words to keep them talking and revealing more.','Labelling: name the emotion you sense ("It seems like…") to defuse it.','Aim to hear "That\'s right", which signals real agreement, rather than a polite "You\'re right".','Ask calibrated "how" and "what" questions so the other side helps solve your problem.'],'In your next negotiation, instead of saying no, ask: "How am I supposed to do that?"'),
+ B('b15','Grit','Angela Duckworth','Mind','Passion and perseverance for long-term goals predict achievement better than talent alone.',['Effort counts twice: talent times effort builds skill, and skill times effort produces achievement.','Interest develops over time. Discovering what you like comes before deep passion.','Deliberate practice means stretch goals, full focus, quick feedback and repetition.','Purpose, especially seeing how your work helps others, keeps grit going.','Hope here means believing your own efforts can improve your future.'],'Name your top-level goal, then drop one smaller goal that does not serve it.'),
+ B('b16','The 4-Hour Workweek','Tim Ferriss','Productivity','Design the life you want first, then shape work around it through elimination, automation and freedom of location.',['His DEAL framework: Definition, Elimination, Automation, Liberation.','Apply the 80/20 rule: find the few tasks and customers that produce most of your results.','Parkinson\'s law: work expands to fill the time available, so set short deadlines.','Batch your email, and outsource or automate tasks that repeat.','Take mini-retirements throughout life instead of saving all your freedom for the end.'],'Mark the 20% of your tasks that create 80% of your results, then drop or delegate one of the rest.'),
+ B('b17','Influence','Robert B. Cialdini','Business','A few principles reliably make people say yes. Learn them to use them ethically and to resist them.',['Reciprocity: we feel obliged to return favours.','Commitment and consistency: small commitments lead to bigger ones.','Social proof: we follow what people like us are doing.','Liking and authority: we say yes to people we like and to trusted experts.','Scarcity: things seem more valuable when limited. Later editions add unity, a sense of shared identity.'],'Review one of your sales pages: which principle is honestly present, and which is missing?'),
+ B('b18','The Hard Thing About Hard Things','Ben Horowitz','Startups','There is no formula for the hardest moments of running a company, only candid lessons from going through them.',['The Struggle is normal. Great CEOs face it head-on instead of avoiding it.','Tell it like it is. Being transparent when things go wrong builds trust.','Take care of the people, the products and the profits, in that order.','Hire for strengths, not for a lack of weaknesses.','Wartime and peacetime call for different leadership styles.'],'Share one hard truth plainly with your team or co-founder this week.'),
+ B('b19','Range','David Epstein','Mind','In complex, unpredictable fields, generalists who sample widely often beat early specialists.',['Early specialisation works in "kind" settings with clear rules and fast feedback, like chess or golf.','Most real problems are "wicked": feedback is delayed, unclear or misleading.','A period of trying different things helps people find the right fit and do better long-term.','Analogies drawn from other fields often lead to breakthroughs.','Learning that feels slow and hard, like spaced practice and self-testing, sticks better.'],'Spend 30 minutes learning something outside your field and look for one idea to borrow.'),
+ B('b20','Start with Why','Simon Sinek','Business','Inspiring leaders and companies communicate from the inside out: why first, then how, then what.',['The Golden Circle: Why is your purpose, How is your process, What is your product.','Customers and teams connect with a purpose, not just a product.','Discounts and gimmicks drive single transactions. Inspiration builds loyalty.','You need clarity of why, discipline in how, and consistency in what.','Early adopters who share your beliefs carry an idea into the mainstream.'],'Write your company\'s why in one sentence without mentioning the product.'),
+ B('b21','The E-Myth Revisited','Michael E. Gerber','Business','Most small businesses struggle because technicians run them. Work on your business, not just in it.',['Every owner plays three roles: entrepreneur, manager and technician.','The technician does the work but tends to neglect the system behind it.','Build your business as if it were the prototype for a franchise.','Document your systems so results don\'t depend on you being there.','Define a primary aim, then your strategic objectives, structure and processes.'],'Write a step-by-step checklist for one weekly task so that someone else could do it.'),
+ B('b22','Getting Things Done','David Allen','Productivity','Your mind is for having ideas, not holding them, so capture everything in a system you trust.',['Capture every open loop in an inbox outside your head.','Clarify each item: is it actionable? If it takes under two minutes, do it now.','Organise by next actions, projects, things you are waiting on, and someday/maybe.','Do a weekly review to keep the system complete and trusted.','Choose what to do based on your context, time available, energy and priority.'],'Do a 15-minute brain dump of every open task, then decide the next action for three of them.'),
+ B('b23','Meditations','Marcus Aurelius','Mind','A Roman emperor\'s private notes on Stoic practice: focus on what you control and act with virtue.',['Separate what is up to you, your judgements and actions, from what is not.','Obstacles can become the material for action and growth.','Remember that everything is temporary, including your troubles.','Other people behave badly out of ignorance. Respond with patience.','Do your duty well, right now, without needing recognition.'],'Tonight, write down one thing that upset you today and note which part was in your control.'),
+ B('b24','The Mom Test','Rob Fitzpatrick','Startups','Customer conversations only help if you ask about their lives, not your idea, because people lie to be nice.',['Talk about their life, not your idea.','Ask about specific things that happened in the past, not hypotheticals about the future.','Talk less and listen more.','Compliments and "I would buy that" mean little. Commitments of time, money or reputation count.','Keep conversations casual, and share your notes with the team.'],'Ask three customers to tell you about the last time they dealt with the problem, and just listen.'),
+ B('b25','Ikigai','Héctor García & Francesc Miralles','Habits','Lessons from Okinawa\'s long-lived communities: purpose, gentle activity, close community and staying busy.',['Ikigai means having a reason to get up in the morning.','Okinawans stay active through gentle daily movement rather than intense exercise.','Hara hachi bu: stop eating when you are about 80% full.','Close social groups (moai) support health and resilience.','Flow, being fully absorbed in a task, makes life feel meaningful.'],'Take a 20-minute walk today with someone you care about.'),
+ B('b26','Rich Dad Poor Dad','Robert T. Kiyosaki','Money','Financial literacy matters more than income: buy assets, limit liabilities, and make money work for you.',['In his definition, assets put money in your pocket and liabilities take money out.','The rich buy assets. The middle class often buy liabilities they believe are assets.','Mind your own business: build your asset column alongside your job.','Learn how money works, including taxes and company structures.','Work to learn skills like sales, not only to earn a salary.'],'List your assets and liabilities using this definition, and pick one asset to grow.')];
+const BCATS=['Habits','Mind','Productivity','People','Business','Startups','Money'];
+const BG={Habits:'linear-gradient(150deg,#14532d,#22c55e)',Mind:'linear-gradient(150deg,#0f766e,#5eead4)',Productivity:'linear-gradient(150deg,#0c4a6e,#38bdf8)',People:'linear-gradient(150deg,#9f1239,#fb7185)',Business:'linear-gradient(150deg,#1c1917,#78716c)',Startups:'linear-gradient(150deg,#c2410c,#ffb020)',Money:'linear-gradient(150deg,#713f12,#eab308)'};
+const B2C={Habits:'Mind',Mind:'Mind',Productivity:'Career',People:'Relationships',Business:'Career',Startups:'Career',Money:'Money'};
+const hash=s=>[...String(s)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
+const av=(name,s=34)=>`<span class="av" style="--s:${s}px;background:${GR[hash(name)%GR.length]}">${esc(String(name).split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</span>`;
+const K='rise.v1';
+function seed(){
+ const habits=[
+  {id:'h1',name:'Meditate',icon:'med',p:'Ten slow breaths. Notice, don\'t judge.'},
+  {id:'h2',name:'Read',icon:'book',p:'20 pages. Underline one idea worth keeping.'},
+  {id:'h3',name:'Move',icon:'lift',p:'30 minutes of anything that raises your heart rate.'},
+  {id:'h4',name:'Water',icon:'water',p:'Eight glasses. Start with one right now.'},
+  {id:'h5',name:'Journal',icon:'pen',p:'Three lines: a win, a lesson, an intention.'},
+  {id:'h6',name:'Sleep by 11',icon:'moon',p:'Screens off at 10:30. Protect tomorrow.'}];
+ const done={};let r=11;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+ for(let i=1;i<=40;i++){const d=new Date();d.setDate(d.getDate()-i);const ids=habits.filter(()=>rnd()<(i<6?.8:.55)).map(h=>h.id);if(ids.length)done[dk(d)]=ids}
+ done[today()]=['h4'];
+ const n=Date.now(),H=36e5;
+ const posts=[
+  {id:'p1',who:'Aanya Rao',type:'Win',cat:'Body',text:'First 5K under 30 minutes. Six months ago I couldn\'t run to the corner.',note:'Consistency beat motivation every single week.',g:0,ts:n-2*H,likes:248,cm:[['Kabir Mehta','This is huge. Proud of you!']]},
+  {id:'p2',who:'Dev Patel',type:'Lesson',cat:'Career',text:'Saying no to good opportunities is how you make room for great ones.',note:'Turned down a side project to protect my deep-work mornings.',g:5,ts:n-6*H,likes:512,cm:[]},
+  {id:'p3',who:'Meera Iyer',type:'Reflection',cat:'Mind',text:'Day 47 of journaling. I finally see the pattern: I procrastinate when I\'m afraid of being average.',note:'',g:3,ts:n-20*H,likes:189,cm:[['Aanya Rao','Felt this one.']]},
+  {id:'p4',who:'Kabir Mehta',type:'Goal',cat:'Money',text:'Save 20% of every paycheck through March.',note:'Automated the transfer on payday so I never see it.',g:1,ts:n-30*H,likes:96,cm:[]}];
+ return {habits,done,posts,liked:{},saved:{},joined:{c2:dk(new Date(Date.now()-2*864e5))},name:'You',bio:'Getting 1% better, daily.',tab:'home'};
+}
+let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!Array.isArray(S.habits))S=seed();
+S.read=S.read||{};S.bsaved=S.bsaved||{};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const doneToday=()=>S.done[today()]||[];
+function streak(){let s=0;const d=new Date();if(!(S.done[dk(d)]||[]).length)d.setDate(d.getDate()-1);while((S.done[dk(d)]||[]).length){s++;d.setDate(d.getDate()-1)}return s}
+const totalDone=()=>Object.values(S.done).reduce((a,v)=>a+v.length,0);
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'};
+const handle=n=>n==='You'||n===S.name?S.name:n;
+
+/* chrome icons */
+$('#tPlus').innerHTML=ic('plus',26);$('#tHeart').innerHTML=ic('heart',26);$('#xBtn').innerHTML=ic('x',24);
+const TABS=[['home','home','Home'],['explore','search','Explore'],['new','plus','New post'],['library','lib','Library'],['profile','user','Profile']];
+function nav(){$('#nav').innerHTML=TABS.map(([t,i,l])=>`<button data-act="${t==='new'?'compose':'tab'}" data-tab="${t}" aria-label="${l}" ${S.tab===t?'aria-current="page"':''}>${t==='profile'?av(S.name,28):ic(i,27)}</button>`).join('')}
+
+/* views */
+function postHTML(p){
+ const mine=p.mine,L=S.liked[p.id],sv=S.saved[p.id],len=p.text.length;
+ return `<article class="post" id="${esc(p.id)}">
+ <div class="ph">${av(p.who)}<div><b>${esc(mine?S.name:p.who)}</b><small>${esc(p.cat)} · ${esc(p.type)}</small></div>${mine?`<button class="ib" data-act="del" data-id="${esc(p.id)}" aria-label="Delete post">${ic('trash',20)}</button>`:''}</div>
+ <div class="vis" data-act="vis" data-id="${esc(p.id)}" style="background:${GR[p.g]||GR[0]}"><span class="vt">${esc(p.type)}</span><p class="vq ${len>110?'s':len>60?'m':''}">${esc(p.text)}</p><span class="pop">${ic('heart',96)}</span></div>
+ <div class="acts"><button class="ib lk ${L?'on':''}" data-act="like" data-id="${esc(p.id)}" aria-label="Like" aria-pressed="${!!L}">${ic('heart',26)}</button><button class="ib" data-act="cmt" data-id="${esc(p.id)}" aria-label="Comment">${ic('chat',25)}</button><span class="sp"></span><button class="ib sv ${sv?'on':''}" data-act="save" data-id="${esc(p.id)}" aria-label="Save" aria-pressed="${!!sv}">${ic('save',25)}</button></div>
+ <div class="meta"><b>${(p.likes+(L?1:0)).toLocaleString()} likes</b>
+ ${p.note?`<p><b>${esc(mine?S.name:p.who)}</b> ${esc(p.note)}</p>`:''}
+ ${p.cm.map(c=>`<p class="cm"><b>${esc(c[0])}</b> ${esc(c[1])}</p>`).join('')}
+ <div class="ago">${ago(p.ts)}</div></div>
+ <form class="cf" data-id="${esc(p.id)}"><input aria-label="Add a comment" placeholder="Add encouragement…" maxlength="200"><button>Post</button></form>
+ </article>`}
+function home(){
+ const d=doneToday(),n=S.habits.length,k=d.filter(id=>S.habits.some(h=>h.id===id)).length,st=streak();
+ return `<div class="stories" role="list">${S.habits.map((h,i)=>{const on=d.includes(h.id);return `<button class="st ${on?'done':''}" role="listitem" data-act="story" data-i="${i}" aria-label="${esc(h.name)}${on?', done':''}"><span class="rg"><span class="in"><span class="ci">${ic(h.icon,28)}${on?`<span class="ck">${ic('check',13,3)}</span>`:''}</span></span></span><span>${esc(h.name)}</span></button>`}).join('')}
+ <button class="st add" data-act="tab" data-tab="profile" aria-label="Add habit"><span class="rg"><span class="ci" style="background:none">${ic('plus',26)}</span></span><span class="muted">New</span></button></div>
+ <div class="prog"><b>${k===n&&n?'Perfect day. All habits done.':`${k} of ${n} habits today`}</b><span class="str">${ic('flame',20)}${st} day${st===1?'':'s'}</span><span class="pbar"><i style="width:${n?k/n*100:0}%"></i></span></div>
+ ${bodCard(bod(),'home-bod')}
+ <div class="note">Tap a circle to open the habit and mark it done. Community posts below are sample content; yours save on this device.</div>
+ ${S.posts.map(postHTML).join('')||'<div class="empty">No posts yet. Share your first win.</div>'}<div style="height:16px"></div>`}
+let q='';
+function explore(){
+ const f=s=>s.toLowerCase().includes(q.toLowerCase());
+ const ch=CH.filter(c=>f(c.t+' '+c.p)),pr=PROMPTS.filter(f);
+ return `<div class="pad"><label class="srch">${ic('search',20)}<input id="q" type="search" placeholder="Search challenges and prompts" value="${esc(q)}" aria-label="Search"></label>
+ <h2 class="h2">Challenges</h2><div class="cgrid">${ch.map(c=>{const j=S.joined[c.id];let day=0;if(j){day=Math.min(c.d,Math.floor((new Date(today())-new Date(j))/864e5)+1)}
+  return `<div class="cc" style="background:${GR[c.g]}"><b>${esc(c.t)}</b><p>${esc(c.p)}</p>${j?`<small>Day ${day} of ${c.d}</small><span class="cp"><i style="width:${day/c.d*100}%"></i></span>`:`<small>${c.d} days · ${c.n} joined</small>`}<button class="${j?'on':''}" data-act="join" data-id="${c.id}">${j?'Joined':'Join'}</button></div>`}).join('')||'<p class="muted">No challenges match.</p>'}</div>
+ <h2 class="h2">Journal prompts</h2>${pr.map(p=>`<div class="pr"><span class="ico">${ic('pen',20)}</span><p>${esc(p)}</p><button data-act="prompt" data-p="${esc(p)}">Write</button></div>`).join('')||'<p class="muted">No prompts match.</p>'}</div>`}
+function activity(){const st=streak();
+ return `<div class="ar hl"><span class="ico" style="color:var(--coral)">${ic('flame',22)}</span><p><b>${st}-day streak.</b> ${doneToday().length?'Today counts. Keep it alive tomorrow.':'Complete one habit today to keep it going.'}</p></div>
+ <h2 class="h2" style="padding:0 14px">This week</h2>${ACT.map(a=>`<div class="ar">${av(a[0],44)}<p><b>${esc(a[0])}</b> ${esc(a[1])} <span class="muted">${esc(a[2])}</span></p></div>`).join('')}
+ <p class="note">Sample activity.</p>`}
+const bod=()=>BOOKS[Math.floor(new Date(today()).getTime()/864e5)%BOOKS.length];
+const cover=(b,cls='')=>`<span class="bc ${cls}" style="background:${BG[b.cat]}"><small>${esc(b.cat)}</small><b>${esc(b.t)}</b><i>${esc(b.a)}</i>${S.read[b.id]?`<span class="rd">${ic('check',13,3)}</span>`:''}</span>`;
+const bodCard=(b,cls='')=>`<button class="bod ${cls}" data-act="book" data-id="${b.id}">${cover(b,'sm')}<span><small>Book bite of the day</small><b>${esc(b.t)}</b><p>${esc(b.idea)}</p><span class="go">${S.read[b.id]?'Read again':'Read in '+b.mins+' min'}</span></span></button>`;
+let bq='',bcat='All';
+function library(){
+ const n=BOOKS.length,r=BOOKS.filter(b=>S.read[b.id]).length,f=bq.toLowerCase();
+ const list=BOOKS.filter(b=>(bcat==='All'||b.cat===bcat||(bcat==='Saved'&&S.bsaved[b.id])||(bcat==='Unread'&&!S.read[b.id]))&&(b.t+' '+b.a+' '+b.idea+' '+b.keys.join(' ')).toLowerCase().includes(f));
+ return `<div class="pad"><h2 class="h2" style="margin-top:4px">Book bites</h2><p class="muted" style="margin:-4px 0 10px">Five-minute summaries of great self-development and business books. You've read ${r} of ${n}.</p>
+ <span class="pbar" style="display:block;margin-bottom:14px"><i style="width:${r/n*100}%"></i></span>
+ ${bodCard(bod())}
+ <label class="srch">${ic('search',20)}<input id="bq" type="search" placeholder="Search books, authors, ideas" value="${esc(bq)}" aria-label="Search books"></label>
+ <div class="cscroll">${['All',...BCATS,'Saved','Unread'].map(c=>`<button class="chip" data-act="bcat" data-c="${c}" aria-pressed="${bcat===c}">${c}</button>`).join('')}</div>
+ ${list.length?`<div class="bgrid">${list.map(b=>`<button class="bk" data-act="book" data-id="${b.id}" aria-label="${esc(b.t)} by ${esc(b.a)}">${cover(b)}<span class="bm">${b.mins} min${S.bsaved[b.id]?' · saved':''}</span></button>`).join('')}</div>`:'<div class="empty">No books match.</div>'}
+ <p class="note" style="padding:14px 0 0">Summaries are written in our own words. Read the full books for depth.</p></div>`}
+
+/* book reader */
+let rb=null;
+function openBook(id){rb=BOOKS.find(b=>b.id===id);if(!rb)return;const b=rb,sl=7;
+ $('#rbox').style.setProperty('--rg',BG[b.cat]);
+ $('#rbox').innerHTML=`<div class="rtop"><button class="ib" data-act="closeBook" aria-label="Close">${ic('x',26)}</button><div><b>${esc(b.t)}</b><small>${esc(b.a)}</small></div><span id="rcount">1/${sl}</span></div>
+ <div class="rtrack" id="rtrack" tabindex="0" aria-label="Summary slides">
+ <section class="rs"><small>${esc(b.cat)} · ${b.mins} min read</small><h2>${esc(b.t)}</h2><p class="ra">by ${esc(b.a)}</p><div class="rbig"><small>The big idea</small><p>${esc(b.idea)}</p></div></section>
+ ${b.keys.map((k,i)=>`<section class="rs"><span class="rn">${i+1}</span><small>Key idea ${i+1} of ${b.keys.length}</small><p class="rk">${esc(k)}</p></section>`).join('')}
+ <section class="rs"><small>Try this today</small><p class="rk">${esc(b.act)}</p><div class="rbtns"><button id="rRead" data-act="bread"></button><button class="ghost" id="rSave" data-act="bsave"></button><button class="ghost" data-act="bshare">${ic('plus',20)} Share as a post</button><button class="ghost" data-act="bnext">Next book ${ic('right',18)}</button></div></section>
+ </div><div class="rfoot"><button class="ib" data-act="rprev" id="rPrev" aria-label="Previous">${ic('left',26)}</button><div class="dots" id="rdots">${Array.from({length:sl},(_,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</div><button class="ib" data-act="rnext" id="rNext" aria-label="Next">${ic('right',26)}</button></div>`;
+ $('#reader').hidden=false;rActs();
+ const t=$('#rtrack');t.addEventListener('scroll',()=>rSync(),{passive:true});rSync();t.focus({preventScroll:true})}
+function rIdx(){const t=$('#rtrack');return t?Math.round(t.scrollLeft/Math.max(1,t.clientWidth)):0}
+function rSync(){const i=rIdx(),n=7;$('#rcount').textContent=`${i+1}/${n}`;document.querySelectorAll('#rdots i').forEach((d,j)=>d.classList.toggle('on',j===i));$('#rPrev').disabled=i===0;$('#rNext').disabled=i===n-1}
+function rGo(i){const t=$('#rtrack');i=Math.max(0,Math.min(6,i));t.scrollTo({left:i*t.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function rActs(){const r=S.read[rb.id],s=S.bsaved[rb.id];$('#rRead').className=r?'on':'';$('#rRead').innerHTML=r?ic('check',20,2.6)+' Read':'Mark as read';$('#rSave').innerHTML=ic('save',20)+(s?' Saved':' Save for later');save()}
+function closeBook(){$('#reader').hidden=true;rb=null;render()}
+
+let editing=false,newIcon='star';
+function profile(){
+ const mine=S.posts.filter(p=>p.mine),cells=[];
+ for(let i=34;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const v=(S.done[dk(d)]||[]).length/Math.max(1,S.habits.length);cells.push(`<i class="l${v===0?0:v<.34?1:v<.6?2:v<1?3:4}${i===0?' t':''}" title="${dk(d)}"></i>`)}
+ return `<div class="prof"><span class="rg">${av(S.name,84)}</span><div class="stats"><div><b>${mine.length}</b><span>posts</span></div><div><b>${streak()}</b><span>day streak</span></div><div><b>${totalDone()}</b><span>habits done</span></div></div></div>
+ <div class="bio">${editing?`<form id="pform"><label class="lbl" for="pName">Name</label><input class="fld" id="pName" maxlength="30" value="${esc(S.name)}"><label class="lbl" for="pBio">Bio</label><input class="fld" id="pBio" maxlength="120" value="${esc(S.bio)}"><button class="btn" style="margin-top:10px;background:var(--ink);color:var(--app)">Save profile</button></form>`:`<b>${esc(S.name)}</b><p>${esc(S.bio)}</p><button class="btn" style="margin-top:8px" data-act="edit">Edit profile</button>`}</div>
+ <div class="pad"><h2 class="h2" style="margin-top:4px">Growth grid</h2><div class="heat" aria-label="Habit completion over the last five weeks">${cells.join('')}</div><p class="note" style="padding:6px 0 0">Last 5 weeks · darker means more habits done · today outlined</p>
+ <h2 class="h2">Your habits</h2>${S.habits.map(h=>`<div class="hrow"><span class="ico">${ic(h.icon,20)}</span><span>${esc(h.name)}</span><button class="ib" data-act="rmh" data-id="${h.id}" aria-label="Remove ${esc(h.name)}">${ic('x',20)}</button></div>`).join('')}
+ <form id="hform" style="margin-top:12px"><label class="lbl" for="hName">Add a habit</label><input class="fld" id="hName" maxlength="20" placeholder="e.g. Stretch, Gratitude, Cold shower" required>
+ <div class="chips" style="margin-top:10px">${ICONS.map(i=>`<button type="button" class="chip" style="padding:0;width:44px;height:44px;display:grid;place-items:center" data-act="hicon" data-i="${i}" aria-pressed="${newIcon===i}" aria-label="${i} icon">${ic(i,20)}</button>`).join('')}</div>
+ <button class="btn" style="margin-top:10px">Add habit</button></form>
+ <h2 class="h2">Your posts</h2></div>
+ ${mine.length?`<div class="pg">${mine.map(p=>`<button style="background:${GR[p.g]}" data-act="goto" data-id="${esc(p.id)}">${esc(p.text.slice(0,70))}</button>`).join('')}</div>`:'<div class="empty">Your wins and reflections will collect here.<br><button class="btn" style="margin-top:12px;max-width:200px" data-act="compose">Share your first post</button></div>'}<div style="height:16px"></div>`}
+function render(){nav();$('#view').innerHTML=({home,explore,activity,library,profile}[S.tab]||home)();save()}
+
+/* story */
+let si=0,timer=null;
+function showStory(){const h=S.habits[si];if(!h)return closeStory();const on=doneToday().includes(h.id);
+ $('#sbox').style.setProperty('--sg',GR[[0,1,2,3,4,5][si%6]]);
+ $('#sbox').innerHTML=`<div class="bars">${S.habits.map((_,i)=>`<span class="${i<si?'past':i===si?'cur':''}"><i></i></span>`).join('')}</div>
+ <div class="shead">${av(S.name,32)}<b>Today's habits</b><span style="opacity:.75">${si+1}/${S.habits.length}</span><button class="ib" data-act="closeStory" aria-label="Close">${ic('x',26)}</button></div>
+ <div class="zone zl" data-act="sprev"></div><div class="zone zr" data-act="snext"></div>
+ <div class="sbody"><div class="sicon">${ic(h.icon,56,1.6)}</div><h2>${esc(h.name)}</h2><p>${esc(h.p||'Show up for yourself today.')}</p></div>
+ <button class="sdone ${on?'on':''}" data-act="sdone">${on?ic('check',20,2.6)+' Done — tap to undo':'Mark as done'}</button>`;
+ clearTimeout(timer);timer=setTimeout(snext,6000)}
+function openStory(i){si=i;$('#story').hidden=false;showStory()}
+function closeStory(){clearTimeout(timer);$('#story').hidden=true;render()}
+function snext(){si<S.habits.length-1?(si++,showStory()):closeStory()}
+function sprev(){if(si>0)si--;showStory()}
+function toggleHabit(id){const t=today(),a=S.done[t]||(S.done[t]=[]),i=a.indexOf(id);i<0?a.push(id):a.splice(i,1);save();return i<0}
+
+/* composer */
+let C={type:'Win',g:0};
+function cprev(){const t=$('#cText').value||'Your headline appears here',len=t.length;
+ $('#cprev').innerHTML=`<div class="vis" style="background:${GR[C.g]};border-radius:16px;aspect-ratio:4/3;cursor:default"><span class="vt">${esc(C.type)}</span><p class="vq ${len>110?'s':len>60?'m':''}">${esc(t)}</p></div>`;
+ $('#cType').innerHTML=TYPES.map(t=>`<button type="button" class="chip" data-act="ctype" data-t="${t}" aria-pressed="${C.type===t}">${t}</button>`).join('');
+ $('#cGrad').innerHTML=GR.map((g,i)=>`<button type="button" class="sw" style="background:${g}" data-act="cgrad" data-i="${i}" aria-pressed="${C.g===i}" aria-label="Colour ${i+1}"></button>`).join('')}
+function compose(pre){C={type:pre?'Reflection':'Win',g:pre?3:0};$('#cText').value=pre||'';$('#cNote').value='';$('#cCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');$('#sheet').hidden=false;cprev();setTimeout(()=>$('#cText').focus(),50)}
+$('#cText').addEventListener('input',cprev);
+$('#cform').addEventListener('submit',e=>{e.preventDefault();const text=$('#cText').value.trim();if(!text)return;
+ S.posts.unshift({id:'u'+Date.now(),who:S.name,mine:true,type:C.type,cat:$('#cCat').value,text,note:$('#cNote').value.trim(),g:C.g,ts:Date.now(),likes:0,cm:[]});
+ $('#sheet').hidden=true;S.tab='home';render();window.scrollTo(0,0);toast('Shared to your feed',null)});
+
+/* toast */
+let undoFn=null,tt=null;
+function toast(msg,fn){$('#tMsg').textContent=msg;undoFn=fn;$('#tUndo').hidden=!fn;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,4000)}
+$('#tUndo').addEventListener('click',()=>{if(undoFn)undoFn();$('#toast').hidden=true});
+
+/* events */
+let lastTap={id:null,t:0};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,P=()=>S.posts.find(p=>p.id===id);
+ if(a==='tab'){S.tab=b.dataset.tab;editing=false;render();window.scrollTo(0,0)}
+ else if(a==='compose')compose();
+ else if(a==='closeSheet')$('#sheet').hidden=true;
+ else if(a==='ctype'){C.type=b.dataset.t;cprev()}
+ else if(a==='cgrad'){C.g=+b.dataset.i;cprev()}
+ else if(a==='story')openStory(+b.dataset.i);
+ else if(a==='closeStory')closeStory();
+ else if(a==='snext')snext();else if(a==='sprev')sprev();
+ else if(a==='sdone'){const h=S.habits[si],on=toggleHabit(h.id);showStory();if(on){clearTimeout(timer);timer=setTimeout(snext,700)}}
+ else if(a==='like'){S.liked[id]=!S.liked[id];render()}
+ else if(a==='save'){S.saved[id]=!S.saved[id];render();toast(S.saved[id]?'Saved to your collection':'Removed from saved',null)}
+ else if(a==='vis'){const n=Date.now();if(lastTap.id===id&&n-lastTap.t<350){if(!S.liked[id]){S.liked[id]=true;render()}const pop=document.querySelector(`#${CSS.escape(id)} .pop`);if(pop){pop.classList.remove('go');void pop.offsetWidth;pop.classList.add('go')}lastTap={id:null,t:0}}else lastTap={id,t:n}}
+ else if(a==='cmt'){const f=document.querySelector(`.cf[data-id="${CSS.escape(id)}"]`);f.classList.add('open');f.querySelector('input').focus()}
+ else if(a==='del'){const i=S.posts.findIndex(p=>p.id===id),p=S.posts[i];S.posts.splice(i,1);render();toast('Post deleted',()=>{S.posts.splice(i,0,p);render()})}
+ else if(a==='join'){S.joined[id]?delete S.joined[id]:S.joined[id]=today();render()}
+ else if(a==='prompt')compose(b.dataset.p);
+ else if(a==='edit'){editing=true;render()}
+ else if(a==='hicon'){newIcon=b.dataset.i;document.querySelectorAll('[data-act=hicon]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.i===newIcon))}
+ else if(a==='rmh'){const i=S.habits.findIndex(h=>h.id===id),h=S.habits[i];S.habits.splice(i,1);render();toast(`Removed ${h.name}`,()=>{S.habits.splice(i,0,h);render()})}
+ else if(a==='book')openBook(id);
+ else if(a==='closeBook')closeBook();
+ else if(a==='rprev')rGo(rIdx()-1);else if(a==='rnext')rGo(rIdx()+1);
+ else if(a==='bread'){S.read[rb.id]=!S.read[rb.id];rActs();if(S.read[rb.id])toast(`Finished ${rb.t}`,null)}
+ else if(a==='bsave'){S.bsaved[rb.id]=!S.bsaved[rb.id];rActs()}
+ else if(a==='bshare'){const b=rb;S.posts.unshift({id:'u'+Date.now(),who:S.name,mine:true,type:'Lesson',cat:B2C[b.cat],text:b.idea,note:`From ${b.t} by ${b.a}. Today I'm trying this: ${b.act}`,g:BCATS.indexOf(b.cat)%GR.length,ts:Date.now(),likes:0,cm:[]});S.read[b.id]=true;$('#reader').hidden=true;rb=null;S.tab='home';render();window.scrollTo(0,0);toast('Lesson shared to your feed',null)}
+ else if(a==='bnext'){const i=BOOKS.indexOf(rb),nx=BOOKS.slice(i+1).concat(BOOKS.slice(0,i)).find(b=>!S.read[b.id])||BOOKS[(i+1)%BOOKS.length];openBook(nx.id)}
+ else if(a==='bcat'){bcat=b.dataset.c;render()}
+ else if(a==='goto'){S.tab='home';render();const el=document.getElementById(id);if(el)el.scrollIntoView()}
+});
+document.addEventListener('submit',e=>{const f=e.target;
+ if(f.classList.contains('cf')){e.preventDefault();const v=f.querySelector('input').value.trim(),p=S.posts.find(x=>x.id===f.dataset.id);if(v&&p){p.cm.push([S.name,v]);render()}}
+ else if(f.id==='pform'){e.preventDefault();S.name=$('#pName').value.trim()||'You';S.bio=$('#pBio').value.trim();editing=false;render()}
+ else if(f.id==='hform'){e.preventDefault();const n=$('#hName').value.trim();if(!n)return;S.habits.push({id:'h'+Date.now(),name:n,icon:newIcon,p:'Small and daily beats big and rare.'});render();toast(`Added ${n} to your stories`,null)}
+});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='q'||id==='bq'){id==='q'?q=e.target.value:bq=e.target.value;const pos=e.target.selectionStart;render();const i=$('#'+id);i.focus();i.setSelectionRange(pos,pos)}});
+document.addEventListener('keydown',e=>{if(!$('#reader').hidden){if(e.key==='ArrowRight'){e.preventDefault();rGo(rIdx()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();rGo(rIdx()-1)}else if(e.key==='Escape')closeBook()}
+ else if(!$('#story').hidden){if(e.key==='ArrowRight')snext();else if(e.key==='ArrowLeft')sprev();else if(e.key==='Escape')closeStory()}else if(e.key==='Escape'&&!$('#sheet').hidden)$('#sheet').hidden=true});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
+render();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>
