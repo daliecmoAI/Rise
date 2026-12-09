@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rise — grow daily</title>
-<meta name="claude:search" content="A personal development app styled like Instagram. Daily habits appear as story circles you tap through and mark done, a feed shows wins, reflections and goals as colourful post cards you can like, comment on and save, and a profile shows streaks and a growth grid. Explore holds 30-day challenges and journaling prompts, and a Library tab offers swipeable five-minute summaries of classic self-development and business books. The home feed mixes your own posts with live updates from self-development writers, podcasters and YouTubers. Also known as a habit tracker, growth journal, book summary app or self-improvement social feed.">
+<title>Earthin — grow daily</title>
+<meta name="claude:search" content="Earthin is a personal development app styled like Instagram. Daily habits appear as story circles you tap through and mark done, a feed shows wins, reflections and goals as colourful post cards you can like, comment on and save, and a profile shows streaks and a growth grid. Explore holds 30-day challenges and journaling prompts, and a Library tab offers swipeable five-minute summaries of classic self-development and business books. The home feed mixes your own posts with live updates from self-development writers, podcasters and YouTubers. Also known as a habit tracker, growth journal, book summary app or self-improvement social feed.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1411" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Rise">
+<meta name="apple-mobile-web-app-title" content="Earthin">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -46,7 +46,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .dot{position:relative}.dot::after{content:"";position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--coral);border:2px solid var(--app)}
 </style>
 <header class="top">
-  <div class="logo">Rise<i></i></div>
+  <div class="logo">Earthin<i></i></div>
   <button class="ib" data-act="compose" aria-label="New post" id="tPlus"></button>
   <button class="ib dot" data-act="tab" data-tab="activity" aria-label="Activity" id="tHeart"></button>
 </header>
@@ -222,6 +222,11 @@ textarea.fld{resize:vertical;min-height:84px}
 .bk{display:flex;flex-direction:column;gap:5px}.bk .bm{font-size:12.5px;color:var(--mute);text-align:left}
 .cscroll{display:flex;gap:8px;overflow-x:auto;margin:12px -14px 0;padding:0 14px 2px;scrollbar-width:none}.cscroll::-webkit-scrollbar{display:none}.cscroll .chip{flex:none}
 /* activity */
+.day{margin:0 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.dh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.dh b{font-weight:700}.dh span{font-size:13px;color:var(--mute);white-space:nowrap}
+.dm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--mute);margin-top:6px}.dm:empty{display:none}
+.dp{width:80px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.dp i{display:block;height:100%;background:linear-gradient(90deg,#ffb020,#22c55e)}
+.day>p{margin:6px 0 0}.day .dq{font-size:14px;color:var(--mute);padding-left:10px;border-left:2px solid var(--line)}
 .ar{display:flex;align-items:center;gap:12px;padding:10px 14px}.ar p{flex:1;margin:0}.ar b{font-weight:600}
 .ar.hl{background:var(--soft);border-radius:14px;margin:10px 14px;padding:14px}
 /* profile */
@@ -330,20 +335,19 @@ function seed(){
   {id:'h5',name:'Journal',icon:'pen',p:'Three lines: a win, a lesson, an intention.'},
   {id:'h6',name:'Sleep by 11',icon:'moon',p:'Screens off at 10:30. Protect tomorrow.'}];
  const done={};let r=11;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
- for(let i=1;i<=40;i++){const d=new Date();d.setDate(d.getDate()-i);const ids=habits.filter(()=>rnd()<(i<6?.8:.55)).map(h=>h.id);if(ids.length)done[dk(d)]=ids}
- done[today()]=['h4'];
  const n=Date.now(),H=36e5;
  const posts=[
   {id:'p1',who:'Aanya Rao',type:'Win',cat:'Body',text:'First 5K under 30 minutes. Six months ago I couldn\'t run to the corner.',note:'Consistency beat motivation every single week.',g:0,ts:n-2*H,likes:248,cm:[['Kabir Mehta','This is huge. Proud of you!']]},
   {id:'p2',who:'Dev Patel',type:'Lesson',cat:'Career',text:'Saying no to good opportunities is how you make room for great ones.',note:'Turned down a side project to protect my deep-work mornings.',g:5,ts:n-6*H,likes:512,cm:[]},
   {id:'p3',who:'Meera Iyer',type:'Reflection',cat:'Mind',text:'Day 47 of journaling. I finally see the pattern: I procrastinate when I\'m afraid of being average.',note:'',g:3,ts:n-20*H,likes:189,cm:[['Aanya Rao','Felt this one.']]},
   {id:'p4',who:'Kabir Mehta',type:'Goal',cat:'Money',text:'Save 20% of every paycheck through March.',note:'Automated the transfer on payday so I never see it.',g:1,ts:n-30*H,likes:96,cm:[]}];
- return {habits,done,posts,liked:{},saved:{},joined:{c2:dk(new Date(Date.now()-2*864e5))},name:'You',bio:'Getting 1% better, daily.',tab:'home'};
+ return {habits,done,posts,liked:{},saved:{},joined:{},installed:today(),name:'You',bio:'Getting 1% better, daily.',tab:'home'};
 }
 let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 const hadLocal=!!(S&&Array.isArray(S.habits));
 if(!S||!Array.isArray(S.habits))S=seed();
-function fixS(){S.read=S.read||{};S.bsaved=S.bsaved||{};S.follow=S.follow||{};S.savedLive=S.savedLive||{};S.posts=(S.posts||[]).filter(p=>p.mine)}
+function fixS(){if(!S.installed){const t=today();S.installed=t;for(const k of Object.keys(S.done||{}))if(k<t)delete S.done[k];for(const k of Object.keys(S.joined||{}))if(S.joined[k]<t)S.joined[k]=t;S.read={}}
+ S.read=S.read||{};S.bsaved=S.bsaved||{};S.follow=S.follow||{};S.savedLive=S.savedLive||{};S.posts=(S.posts||[]).filter(p=>p.mine)}
 fixS();
 let LIVE=null,feedErr=false,feedAt=0;try{LIVE=JSON.parse(localStorage.getItem('rise.feed'))}catch(e){}
 const safeU=u=>/^https?:\/\//i.test(u||'')?u:'';
@@ -355,7 +359,8 @@ let snapT=null,snapDays=[];
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}clearTimeout(snapT);snapT=setTimeout(snap,1200)};
 async function snap(){try{await idb.put(today(),{saved:Date.now(),data:JSON.parse(JSON.stringify(S))});const ks=(await idb.keys()).map(String).sort();while(ks.length>14)await idb.del(ks.shift());const fresh=ks.reverse();if(fresh.join()!==snapDays.join()){snapDays=fresh;if(S.tab==='profile'&&!document.activeElement?.matches('input,textarea'))render()}}catch(e){}}
 const doneToday=()=>S.done[today()]||[];
-function streak(){let s=0;const d=new Date();if(!(S.done[dk(d)]||[]).length)d.setDate(d.getDate()-1);while((S.done[dk(d)]||[]).length){s++;d.setDate(d.getDate()-1)}return s}
+function streak(){let s=1;const d=new Date(),st=S.installed||today();d.setDate(d.getDate()-1);while(dk(d)>=st&&(S.done[dk(d)]||[]).length){s++;d.setDate(d.getDate()-1)}return s}
+const dayNo=()=>Math.round((new Date(today()+'T00:00')-new Date((S.installed||today())+'T00:00'))/864e5)+1;
 const totalDone=()=>Object.values(S.done).reduce((a,v)=>a+v.length,0);
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'};
 const handle=n=>n==='You'||n===S.name?S.name:n;
@@ -413,10 +418,27 @@ function explore(){
  <h2 class="h2">Challenges</h2><div class="cgrid">${ch.map(c=>{const j=S.joined[c.id];let day=0;if(j){day=Math.min(c.d,Math.floor((new Date(today())-new Date(j))/864e5)+1)}
   return `<div class="cc" style="background:${GR[c.g]}"><b>${esc(c.t)}</b><p>${esc(c.p)}</p>${j?`<small>Day ${day} of ${c.d}</small><span class="cp"><i style="width:${day/c.d*100}%"></i></span>`:`<small>${c.d} days · ${c.n} joined</small>`}<button class="${j?'on':''}" data-act="join" data-id="${c.id}">${j?'Joined':'Join'}</button></div>`}).join('')||'<p class="muted">No challenges match.</p>'}</div>
  <h2 class="h2">Journal prompts</h2>${pr.map(p=>`<div class="pr"><span class="ico">${ic('pen',20)}</span><p>${esc(p)}</p><button data-act="prompt" data-p="${esc(p)}">Write</button></div>`).join('')||'<p class="muted">No prompts match.</p>'}</div>`}
-function activity(){const st=streak();
- return `<div class="ar hl"><span class="ico" style="color:var(--coral)">${ic('flame',22)}</span><p><b>${st}-day streak.</b> ${doneToday().length?'Today counts. Keep it alive tomorrow.':'Complete one habit today to keep it going.'}</p></div>
- <h2 class="h2" style="padding:0 14px">This week</h2>${ACT.map(a=>`<div class="ar">${av(a[0],44)}<p><b>${esc(a[0])}</b> ${esc(a[1])} <span class="muted">${esc(a[2])}</span></p></div>`).join('')}
- <p class="note">Sample activity.</p>`}
+const andList=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function dayLog(){const out=[],st=S.installed||today(),d=new Date(),pb={},bb={};let n=dayNo();
+ S.posts.forEach(p=>{const k=dk(new Date(p.ts));(pb[k]=pb[k]||[]).push(p)});
+ Object.entries(S.read).forEach(([id,v])=>{if(typeof v==='string')(bb[v]=bb[v]||[]).push(id)});
+ while(dk(d)>=st&&out.length<366){const k=dk(d);out.push({k,n,h:S.done[k]||[],p:pb[k]||[],b:bb[k]||[]});d.setDate(d.getDate()-1);n--}
+ return out}
+function daySentence(x){const hn=x.h.map(id=>(S.habits.find(h=>h.id===id)||{}).name||'a removed habit'),bits=[];
+ if(hn.length)bits.push('completed '+andList(hn));
+ if(x.p.length)bits.push('shared '+andList(x.p.map(p=>'a '+p.type.toLowerCase())));
+ x.b.forEach(id=>{const b=BOOKS.find(y=>y.id===id);if(b)bits.push('finished the '+b.t+' summary')});
+ if(!bits.length)return x.k===today()?'Nothing logged yet today. Every habit you tick shows up here.':'Rest day. Nothing logged.';
+ const t=andList(bits);return t[0].toUpperCase()+t.slice(1)+'.'}
+function activity(){const st=streak(),days=dayLog(),hcount=S.habits.length;
+ return `<div class="ar hl"><span class="ico" style="color:var(--coral)">${ic('flame',22)}</span><p><b>Day ${dayNo()} · ${st}-day streak.</b> ${doneToday().length?'Today counts. Keep it alive tomorrow.':'Tick one habit today to keep your streak going.'}</p></div>
+ <h2 class="h2" style="padding:0 14px">Your days</h2>
+ ${days.map(x=>{const lbl=new Date(x.k+'T00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  return `<div class="day"><div class="dh"><b>${x.k===today()?'Today · ':''}${esc(lbl)}</b><span>Day ${x.n}</span></div>
+  <div class="dm">${x.h.length?`<span class="dp"><i style="width:${Math.min(100,x.h.length/Math.max(1,hcount)*100)}%"></i></span><span>${x.h.length}/${hcount} habits</span>`:''}${x.p.length?`<span>${x.p.length} post${x.p.length>1?'s':''}</span>`:''}${x.b.length?`<span>${x.b.length} book${x.b.length>1?'s':''}</span>`:''}</div>
+  <p>${esc(daySentence(x))}</p>
+  ${x.p.map(p=>`<p class="dq">${esc(p.type)}: ${esc(p.text)}</p>`).join('')}</div>`}).join('')}
+ <p class="note">Your log starts on the day you installed Earthin.</p>`}
 const bod=()=>BOOKS[Math.floor(new Date(today()).getTime()/864e5)%BOOKS.length];
 const cover=(b,cls='')=>`<span class="bc ${cls}" style="background:${BG[b.cat]}"><small>${esc(b.cat)}</small><b>${esc(b.t)}</b><i>${esc(b.a)}</i>${S.read[b.id]?`<span class="rd">${ic('check',13,3)}</span>`:''}</span>`;
 const bodCard=(b,cls='')=>`<button class="bod ${cls}" data-act="book" data-id="${b.id}">${cover(b,'sm')}<span><small>Book bite of the day</small><b>${esc(b.t)}</b><p>${esc(b.idea)}</p><span class="go">${S.read[b.id]?'Read again':'Read in '+b.mins+' min'}</span></span></button>`;
@@ -531,9 +553,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='book')openBook(id);
  else if(a==='closeBook')closeBook();
  else if(a==='rprev')rGo(rIdx()-1);else if(a==='rnext')rGo(rIdx()+1);
- else if(a==='bread'){S.read[rb.id]=!S.read[rb.id];rActs();if(S.read[rb.id])toast(`Finished ${rb.t}`,null)}
+ else if(a==='bread'){if(S.read[rb.id])delete S.read[rb.id];else S.read[rb.id]=today();rActs();if(S.read[rb.id])toast(`Finished ${rb.t}`,null)}
  else if(a==='bsave'){S.bsaved[rb.id]=!S.bsaved[rb.id];rActs()}
- else if(a==='bshare'){const b=rb;S.posts.unshift({id:'u'+Date.now(),who:S.name,mine:true,type:'Lesson',cat:B2C[b.cat],text:b.idea,note:`From ${b.t} by ${b.a}. Today I'm trying this: ${b.act}`,g:BCATS.indexOf(b.cat)%GR.length,ts:Date.now(),likes:0,cm:[]});S.read[b.id]=true;$('#reader').hidden=true;rb=null;S.tab='home';render();window.scrollTo(0,0);toast('Lesson shared to your feed',null)}
+ else if(a==='bshare'){const b=rb;S.posts.unshift({id:'u'+Date.now(),who:S.name,mine:true,type:'Lesson',cat:B2C[b.cat],text:b.idea,note:`From ${b.t} by ${b.a}. Today I'm trying this: ${b.act}`,g:BCATS.indexOf(b.cat)%GR.length,ts:Date.now(),likes:0,cm:[]});S.read[b.id]=S.read[b.id]||today();$('#reader').hidden=true;rb=null;S.tab='home';render();window.scrollTo(0,0);toast('Lesson shared to your feed',null)}
  else if(a==='bnext'){const i=BOOKS.indexOf(rb),nx=BOOKS.slice(i+1).concat(BOOKS.slice(0,i)).find(b=>!S.read[b.id])||BOOKS[(i+1)%BOOKS.length];openBook(nx.id)}
  else if(a==='bcat'){bcat=b.dataset.c;render()}
  else if(a==='backup')doBackup();
@@ -553,15 +575,15 @@ document.addEventListener('keydown',e=>{if(!$('#reader').hidden){if(e.key==='Arr
  else if(!$('#story').hidden){if(e.key==='ArrowRight')snext();else if(e.key==='ArrowLeft')sprev();else if(e.key==='Escape')closeStory()}else if(e.key==='Escape'&&!$('#sheet').hidden)$('#sheet').hidden=true});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
 async function doBackup(){
- const stamp=today(),name=`rise-backup-${(S.name||'you').replace(/[^a-z0-9]+/gi,'-').toLowerCase()}-${stamp}.json`;
+ const stamp=today(),name=`earthin-backup-${(S.name||'you').replace(/[^a-z0-9]+/gi,'-').toLowerCase()}-${stamp}.json`;
  const file=new File([JSON.stringify({app:'rise',v:1,saved:new Date().toISOString(),data:S})],name,{type:'application/json'});
  S.lastBackup=stamp;save();
- try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Rise backup'});render();toast('Backup ready',null);return}}catch(e){if(e&&e.name==='AbortError'){return}}
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Earthin backup'});render();toast('Backup ready',null);return}}catch(e){if(e&&e.name==='AbortError'){return}}
  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);render();toast('Backup saved to downloads',null)}
 document.addEventListener('change',async e=>{if(e.target.id!=='restore')return;const f=e.target.files&&e.target.files[0];if(!f)return;
  try{const j=JSON.parse(await f.text()),d=j&&j.data;if(!d||!Array.isArray(d.habits)||!Array.isArray(d.posts))throw 0;
   const prev=S;S=d;fixS();S.tab='profile';render();toast('Backup restored',()=>{S=prev;render()})}
- catch(err){toast('That file isn\'t a Rise backup',null)}e.target.value=''});
+ catch(err){toast('That file isn\'t an Earthin backup',null)}e.target.value=''});
 function needBackup(){const mine=S.posts.some(p=>p.mine);if(!mine&&totalDone()<40)return false;if(!S.lastBackup)return true;return (new Date(today())-new Date(S.lastBackup))/864e5>=7}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 loadFeed(false);
