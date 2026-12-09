@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Earthin — grow daily</title>
-<meta name="claude:search" content="Earthin is a personal development app styled like Instagram. Daily habits appear as story circles you tap through and mark done, a feed shows wins, reflections and goals as colourful post cards you can like, comment on and save, and a profile shows streaks and a growth grid. Explore holds 30-day challenges and journaling prompts, and a Library tab offers swipeable five-minute summaries of classic self-development and business books. The home feed mixes your own posts with live updates from self-development writers, podcasters and YouTubers. Also known as a habit tracker, growth journal, book summary app or self-improvement social feed.">
+<meta name="claude:search" content="Earthin is a personal development app styled like Instagram. Daily habits appear as story circles you tap through and mark done, a feed shows wins, reflections and goals as colourful post cards you can like, comment on and save, and a profile shows streaks and a growth grid. Explore holds 30-day challenges and journaling prompts, and a Library tab offers swipeable five-minute summaries of classic self-development and business books. The home feed mixes your own posts with live updates from self-development writers, podcasters and YouTubers. Includes a guided Wim Hof breathing timer. Also known as a habit tracker, growth journal, book summary app or self-improvement social feed.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1411" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -109,6 +109,36 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .dots{display:flex;gap:6px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3);transition:width .2s}.dots i.on{background:#fff;width:20px;border-radius:4px}
 </style>
 <div class="reader" id="reader" hidden role="dialog" aria-label="Book summary"><div class="rbox" id="rbox"></div></div>
+
+<style>
+.breath{position:fixed;inset:0;z-index:22;background:#000;display:flex;justify-content:center}
+.breath[hidden]{display:none}
+.bbox{width:100%;max-width:470px;height:100%;overflow:auto;color:#eafff6;background:radial-gradient(120% 70% at 50% 0%,#0f5e4a,#062a21 60%,#03140f);display:flex;flex-direction:column}
+.btop{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 0 18px;position:sticky;top:0}
+.btop b{font:700 18px/1.2 Sora,sans-serif}.btop .ib{color:#fff}
+.bin{padding:8px 20px 28px}
+.bin h2{font:700 30px/1.1 Sora,sans-serif;margin:6px 0 8px;letter-spacing:-.02em}
+.bin ol{padding-left:22px;margin:8px 0}.bin li{margin:6px 0}
+.bsafe{border-radius:14px;background:rgba(255,176,32,.14);box-shadow:inset 0 0 0 1px rgba(255,176,32,.45);padding:12px 14px;font-size:14.5px;margin:14px 0}
+.bsafe b{color:#ffcf70}
+.bset{display:grid;gap:10px;margin:14px 0}.bset span{font-size:13px;font-weight:600;opacity:.8}
+.bset .chips .chip{border-color:rgba(255,255,255,.3);color:#fff}.bset .chips .chip[aria-pressed=true]{background:#fff;color:#062a21;border-color:#fff}
+.bgo{width:100%;height:54px;border-radius:27px;background:#fff;color:#062a21;font-weight:800;font-size:17px;margin-top:6px}
+.bghost{width:100%;height:48px;border-radius:24px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;margin-top:10px}
+.bstage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center}
+.bround{font-size:14px;font-weight:700;opacity:.8}
+.bwrap{width:min(68vw,280px);aspect-ratio:1;display:grid;place-items:center;position:relative}
+.bcirc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8ff5d2,#22c55e 45%,#0f766e);box-shadow:0 0 60px rgba(52,211,153,.45);transform:scale(.45)}
+.bcirc.hold{background:radial-gradient(circle at 35% 30%,#bae6fd,#38bdf8 45%,#1e3a8a);box-shadow:0 0 60px rgba(56,189,248,.4)}
+.bcirc.rec{background:radial-gradient(circle at 35% 30%,#fde68a,#ffb020 45%,#c2410c);box-shadow:0 0 60px rgba(255,176,32,.45)}
+.bnum{position:relative;font:700 54px/1 Sora,sans-serif;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.bword{font:700 26px/1.1 Sora,sans-serif}.bhint{opacity:.8;max-width:30ch;margin:0}
+.bact{padding:0 20px calc(22px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.bres{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.bres li{display:flex;justify-content:space-between;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.08);font-variant-numeric:tabular-nums}
+.bres li.best{box-shadow:inset 0 0 0 1.5px #8ff5d2}
+</style>
+<div class="breath" id="breath" hidden role="dialog" aria-label="Wim Hof breathing"><div class="bbox" id="bbox"></div></div>
 
 <style>
 .sheet{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-end}
@@ -347,7 +377,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 const hadLocal=!!(S&&Array.isArray(S.habits));
 if(!S||!Array.isArray(S.habits))S=seed();
 function fixS(){if(!S.installed){const t=today();S.installed=t;for(const k of Object.keys(S.done||{}))if(k<t)delete S.done[k];for(const k of Object.keys(S.joined||{}))if(S.joined[k]<t)S.joined[k]=t;S.read={}}
- S.read=S.read||{};S.bsaved=S.bsaved||{};S.follow=S.follow||{};S.savedLive=S.savedLive||{};S.posts=(S.posts||[]).filter(p=>p.mine)}
+ S.sessions=S.sessions||{};S.bset=S.bset||{rounds:3,breaths:30,pace:'normal',sound:true};S.read=S.read||{};S.bsaved=S.bsaved||{};S.follow=S.follow||{};S.savedLive=S.savedLive||{};S.posts=(S.posts||[]).filter(p=>p.mine)}
 fixS();
 let LIVE=null,feedErr=false,feedAt=0;try{LIVE=JSON.parse(localStorage.getItem('rise.feed'))}catch(e){}
 const safeU=u=>/^https?:\/\//i.test(u||'')?u:'';
@@ -409,11 +439,64 @@ async function loadFeed(manual){feedAt=Date.now();
  try{const r=await fetch('feed.json',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||!Array.isArray(j.items))throw 0;LIVE=j;feedErr=false;try{localStorage.setItem('rise.feed',JSON.stringify(j))}catch(e){}if(manual)toast('Feed updated',null)}
  catch(e){feedErr=true;if(manual)toast(LIVE?'Offline. Showing the last update.':'Creator feed not available yet',null)}
  const ae=document.activeElement;if((S.tab==='home'||S.tab==='explore')&&!(ae&&ae.matches('input,textarea'))&&$('#sheet').hidden)render()}
+/* Wim Hof breathing */
+const isMed=h=>!!h&&(h.icon==='med'||/meditat|breath/i.test(h.name));
+const fmtS=x=>{x=Math.max(0,Math.round(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+const PACE={slow:[2.2,1.8,'Slow'],normal:[1.7,1.3,'Normal'],fast:[1.2,1,'Fast']};
+const bMins=()=>{const b=S.bset||{rounds:3,breaths:30,pace:'normal'},pc=PACE[b.pace]||PACE.normal;return Math.round(b.rounds*(b.breaths*(pc[0]+pc[1])+75+15)/60)};
+let BR=null,actx=null,wl=null;
+function tone(f=520,d=.18){if(!S.bset.sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,actx.currentTime);g.gain.exponentialRampToValueAtTime(.18,actx.currentTime+.03);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d+.05)}catch(e){}try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+async function wake(on){try{if(on&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen')}else if(!on&&wl){await wl.release();wl=null}}catch(e){wl=null}}
+function bClear(){if(BR){clearTimeout(BR.t);clearInterval(BR.iv)}}
+function openBreath(){if(!$('#story').hidden){clearTimeout(timer);$('#story').hidden=true}BR={phase:'intro',holds:[]};$('#breath').hidden=false;bDraw()}
+function closeBreath(){bClear();if(BR&&BR.phase!=='done'&&BR.holds.length)bSave();BR=null;wake(false);$('#breath').hidden=true;render()}
+function bSave(){if(BR.saved||!BR.holds.length)return;BR.saved=true;const k=today();(S.sessions[k]=S.sessions[k]||[]).push({type:'wimhof',at:Date.now(),holds:BR.holds.slice(),breaths:S.bset.breaths});save()}
+function circ(scale,sec,cls){const c=$('#bcirc');if(!c)return;c.className='bcirc'+(cls?' '+cls:'');c.style.transition=`transform ${sec}s ease-in-out`;c.style.transform=`scale(${scale})`}
+function bDraw(){const b=S.bset,top=`<div class="btop"><b>Wim Hof breathing</b><button class="ib" data-act="bclose" aria-label="Close">${ic('x',26)}</button></div>`;
+ if(BR.phase==='intro'){$('#bbox').innerHTML=top+`<div class="bin"><h2>Breathe, hold, recover</h2>
+ <p class="bhint" style="max-width:none">A breathing practice made popular by Wim Hof: rounds of deep, rhythmic breathing followed by a relaxed breath-hold. Many people use it for energy, focus and calm.</p>
+ <h3 style="margin:18px 0 4px;font:700 17px Sora,sans-serif">How to do one round</h3>
+ <ol><li><b>Get comfortable.</b> Sit or lie down somewhere safe, ideally on an empty stomach. Relax your shoulders.</li>
+ <li><b>${b.breaths} deep breaths.</b> Breathe in fully through your nose or mouth, filling your belly and then your chest, and let the air fall out without forcing it. Follow the circle.</li>
+ <li><b>Hold on empty.</b> After the last breath, breathe out and stop. Hold without straining until you feel the urge to breathe, then tap.</li>
+ <li><b>Recovery breath.</b> Breathe in fully and hold for 15 seconds, then let go.</li>
+ <li><b>Repeat.</b> Do ${b.rounds} rounds, then sit quietly and breathe normally for a minute.</li></ol>
+ <div class="bsafe"><b>Safety first.</b> Never practise in or near water (including before breath-hold diving or freediving), while driving, standing, or anywhere fainting could hurt you. Tingling, light-headedness and feeling warm are common. If you feel unwell, stop and breathe normally. Check with your doctor first if you are pregnant or have epilepsy, heart or blood-pressure problems, or a history of fainting.</div>
+ <div class="bset"><span>Rounds</span><div class="chips">${[2,3,4,5].map(n=>`<button class="chip" data-act="bset" data-k="rounds" data-v="${n}" aria-pressed="${b.rounds===n}">${n}</button>`).join('')}</div>
+ <span>Breaths per round</span><div class="chips">${[30,35,40].map(n=>`<button class="chip" data-act="bset" data-k="breaths" data-v="${n}" aria-pressed="${b.breaths===n}">${n}</button>`).join('')}</div>
+ <span>Breathing pace</span><div class="chips">${Object.entries(PACE).map(([k,v])=>`<button class="chip" data-act="bset" data-k="pace" data-v="${k}" aria-pressed="${b.pace===k}">${v[2]}</button>`).join('')}</div>
+ <span>Sound cues</span><div class="chips"><button class="chip" data-act="bset" data-k="sound" data-v="1" aria-pressed="${!!b.sound}">On</button><button class="chip" data-act="bset" data-k="sound" data-v="0" aria-pressed="${!b.sound}">Off</button></div></div>
+ <button class="bgo" data-act="bstart">Start · about ${bMins()} min</button></div>`;return}
+ if(BR.phase==='done'){const best=Math.max(...BR.holds),med=S.habits.find(isMed),on=med&&doneToday().includes(med.id);
+  $('#bbox').innerHTML=top+`<div class="bin"><h2>Nicely done</h2><p class="bhint" style="max-width:none">${BR.holds.length} round${BR.holds.length>1?'s':''} complete. Sit for a moment and breathe normally. This session is saved to today in your daily log.</p>
+  <ul class="bres">${BR.holds.map((x,i)=>`<li class="${x===best?'best':''}"><span>Round ${i+1} hold</span><b>${fmtS(x)}</b></li>`).join('')}</ul>
+  ${med?`<button class="bgo" data-act="bmed" ${on?'disabled style="opacity:.6"':''}>${on?ic('check',20,2.6)+' '+esc(med.name)+' marked done':'Mark '+esc(med.name)+' as done'}</button>`:''}
+  <button class="bghost" data-act="bagain">Another session</button><button class="bghost" data-act="bclose">Close</button></div>`;return}
+ const lbl={breathe:'Breathe',hold:'Hold on empty',recover:'Recovery breath'}[BR.phase];
+ $('#bbox').innerHTML=top+`<div class="bstage"><div class="bround">Round ${BR.round} of ${b.rounds} · ${lbl}</div>
+ <div class="bwrap"><div class="bcirc" id="bcirc"></div><div class="bnum" id="bnum"></div></div>
+ <div class="bword" id="bword"></div><p class="bhint" id="bhint"></p></div>
+ <div class="bact">${BR.phase==='breathe'?`<button class="bghost" data-act="bskip">Skip to hold</button>`:BR.phase==='hold'?`<button class="bgo" data-act="bbreathe">I need to breathe</button>`:''}<button class="bghost" data-act="bclose">End session</button></div>`}
+function bStart(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}BR={phase:'breathe',round:1,holds:[]};wake(true);bBreathe()}
+function bBreathe(){bClear();BR.phase='breathe';BR.count=0;bDraw();$('#bhint').textContent='Fully in, then let go. No force.';BR.t=setTimeout(bNext,500)}
+function bNext(){if(!BR||BR.phase!=='breathe')return;const b=S.bset,pc=PACE[b.pace]||PACE.normal;
+ if(BR.count>=b.breaths)return bHold();
+ BR.count++;$('#bnum').textContent=BR.count;$('#bword').textContent='In';circ(1,pc[0]);if(BR.count===1||BR.count>b.breaths-3)tone(BR.count>b.breaths-3?660:520,.12);
+ BR.t=setTimeout(()=>{if(!BR||BR.phase!=='breathe')return;$('#bword').textContent='Let go';circ(.5,pc[1]);BR.t=setTimeout(bNext,pc[1]*1000)},pc[0]*1000)}
+function bHold(){bClear();BR.phase='hold';bDraw();circ(.42,1.2,'hold');tone(440,.35);$('#bword').textContent='Breathe out and hold';$('#bhint').textContent='Relax. Tap the button when you feel the urge to breathe.';
+ const t0=performance.now();BR.t0=t0;$('#bnum').textContent='0:00';BR.iv=setInterval(()=>{const e=$('#bnum');if(e)e.textContent=fmtS((performance.now()-t0)/1000)},250)}
+function bRecover(){bClear();BR.holds.push(Math.round((performance.now()-BR.t0)/1000));BR.phase='recover';bDraw();circ(1,1.5,'rec');tone(660,.3);
+ $('#bword').textContent='Breathe in fully and hold';$('#bhint').textContent='Hold for 15 seconds, then let go.';let left=15;$('#bnum').textContent=left;
+ BR.iv=setInterval(()=>{left--;const e=$('#bnum');if(e)e.textContent=Math.max(0,left);if(left<=0){clearInterval(BR.iv);tone(520,.25);
+  if(BR.round<S.bset.rounds){$('#bword').textContent='Let go';circ(.5,1.5);BR.t=setTimeout(()=>{BR.round++;bBreathe()},2000)}else{bSave();BR.phase='done';wake(false);bDraw()}}},1000)}
+document.addEventListener('visibilitychange',()=>{if(BR&&document.visibilityState==='visible'&&BR.phase!=='intro'&&BR.phase!=='done')wake(true)});
+
 let q='';
 function explore(){
  const f=s=>s.toLowerCase().includes(q.toLowerCase());
  const ch=CH.filter(c=>f(c.t+' '+c.p)),pr=PROMPTS.filter(f);
  return `<div class="pad"><label class="srch">${ic('search',20)}<input id="q" type="search" placeholder="Search challenges and prompts" value="${esc(q)}" aria-label="Search"></label>
+ <h2 class="h2">Guided practice</h2><button class="bod" style="grid-template-columns:56px 1fr" data-act="breath"><span class="ico" style="width:56px;height:56px;background:linear-gradient(145deg,#0f766e,#5eead4);color:#fff">${ic('med',26)}</span><span><small>Breathwork</small><b>Wim Hof breathing</b><p>Rounds of deep breathing, a breath-hold and a recovery breath, with a guided timer. About ${bMins()} minutes.</p></span></button>
  <h2 class="h2">Creators</h2>${LIVE&&Array.isArray(LIVE.sources)&&LIVE.sources.some(x=>x.ok)?LIVE.sources.filter(x=>x.ok&&f(x.name+' '+x.cat)).map(x=>{const on=S.follow[x.id]!==false;return `<div class="pr">${av(x.name,40)}<p>${esc(x.name)}<br><span class="muted" style="font-size:13px;font-weight:400">${esc(x.cat)} · ${+x.count||0} recent</span></p><button data-act="follow" data-id="${esc(x.id)}" aria-pressed="${on}" style="${on?'':'background:var(--ink);color:var(--app)'}">${on?'Following':'Follow'}</button></div>`}).join(''):'<p class="muted">Creators appear here once the live feed loads.</p>'}
  <h2 class="h2">Challenges</h2><div class="cgrid">${ch.map(c=>{const j=S.joined[c.id];let day=0;if(j){day=Math.min(c.d,Math.floor((new Date(today())-new Date(j))/864e5)+1)}
   return `<div class="cc" style="background:${GR[c.g]}"><b>${esc(c.t)}</b><p>${esc(c.p)}</p>${j?`<small>Day ${day} of ${c.d}</small><span class="cp"><i style="width:${day/c.d*100}%"></i></span>`:`<small>${c.d} days · ${c.n} joined</small>`}<button class="${j?'on':''}" data-act="join" data-id="${c.id}">${j?'Joined':'Join'}</button></div>`}).join('')||'<p class="muted">No challenges match.</p>'}</div>
@@ -422,12 +505,13 @@ const andList=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.leng
 function dayLog(){const out=[],st=S.installed||today(),d=new Date(),pb={},bb={};let n=dayNo();
  S.posts.forEach(p=>{const k=dk(new Date(p.ts));(pb[k]=pb[k]||[]).push(p)});
  Object.entries(S.read).forEach(([id,v])=>{if(typeof v==='string')(bb[v]=bb[v]||[]).push(id)});
- while(dk(d)>=st&&out.length<366){const k=dk(d);out.push({k,n,h:S.done[k]||[],p:pb[k]||[],b:bb[k]||[]});d.setDate(d.getDate()-1);n--}
+ while(dk(d)>=st&&out.length<366){const k=dk(d);out.push({k,n,h:S.done[k]||[],p:pb[k]||[],b:bb[k]||[],s:(S.sessions||{})[k]||[]});d.setDate(d.getDate()-1);n--}
  return out}
 function daySentence(x){const hn=x.h.map(id=>(S.habits.find(h=>h.id===id)||{}).name||'a removed habit'),bits=[];
  if(hn.length)bits.push('completed '+andList(hn));
  if(x.p.length)bits.push('shared '+andList(x.p.map(p=>'a '+p.type.toLowerCase())));
  x.b.forEach(id=>{const b=BOOKS.find(y=>y.id===id);if(b)bits.push('finished the '+b.t+' summary')});
+ (x.s||[]).forEach(z=>{bits.push(`did ${z.holds.length} round${z.holds.length>1?'s':''} of Wim Hof breathing (best hold ${fmtS(Math.max(...z.holds))})`)});
  if(!bits.length)return x.k===today()?'Nothing logged yet today. Every habit you tick shows up here.':'Rest day. Nothing logged.';
  const t=andList(bits);return t[0].toUpperCase()+t.slice(1)+'.'}
 function activity(){const st=streak(),days=dayLog(),hcount=S.habits.length;
@@ -435,7 +519,7 @@ function activity(){const st=streak(),days=dayLog(),hcount=S.habits.length;
  <h2 class="h2" style="padding:0 14px">Your days</h2>
  ${days.map(x=>{const lbl=new Date(x.k+'T00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
   return `<div class="day"><div class="dh"><b>${x.k===today()?'Today · ':''}${esc(lbl)}</b><span>Day ${x.n}</span></div>
-  <div class="dm">${x.h.length?`<span class="dp"><i style="width:${Math.min(100,x.h.length/Math.max(1,hcount)*100)}%"></i></span><span>${x.h.length}/${hcount} habits</span>`:''}${x.p.length?`<span>${x.p.length} post${x.p.length>1?'s':''}</span>`:''}${x.b.length?`<span>${x.b.length} book${x.b.length>1?'s':''}</span>`:''}</div>
+  <div class="dm">${x.h.length?`<span class="dp"><i style="width:${Math.min(100,x.h.length/Math.max(1,hcount)*100)}%"></i></span><span>${x.h.length}/${hcount} habits</span>`:''}${x.p.length?`<span>${x.p.length} post${x.p.length>1?'s':''}</span>`:''}${x.b.length?`<span>${x.b.length} book${x.b.length>1?'s':''}</span>`:''}${(x.s||[]).length?`<span>${x.s.length} breathwork</span>`:''}</div>
   <p>${esc(daySentence(x))}</p>
   ${x.p.map(p=>`<p class="dq">${esc(p.type)}: ${esc(p.text)}</p>`).join('')}</div>`}).join('')}
  <p class="note">Your log starts on the day you installed Earthin.</p>`}
@@ -501,7 +585,7 @@ function showStory(){const h=S.habits[si];if(!h)return closeStory();const on=don
  <div class="shead">${av(S.name,32)}<b>Today's habits</b><span style="opacity:.75">${si+1}/${S.habits.length}</span><button class="ib" data-act="closeStory" aria-label="Close">${ic('x',26)}</button></div>
  <div class="zone zl" data-act="sprev"></div><div class="zone zr" data-act="snext"></div>
  <div class="sbody"><div class="sicon">${ic(h.icon,56,1.6)}</div><h2>${esc(h.name)}</h2><p>${esc(h.p||'Show up for yourself today.')}</p></div>
- <button class="sdone ${on?'on':''}" data-act="sdone">${on?ic('check',20,2.6)+' Done — tap to undo':'Mark as done'}</button>`;
+ <button class="sdone ${on?'on':''}" data-act="sdone">${on?ic('check',20,2.6)+' Done — tap to undo':'Mark as done'}</button>${isMed(h)?`<button class="sdone on" style="margin-top:10px" data-act="breath">${ic('med',20)} Wim Hof breathing · guided</button>`:''}`;
  clearTimeout(timer);timer=setTimeout(snext,6000)}
 function openStory(i){si=i;$('#story').hidden=false;showStory()}
 function closeStory(){clearTimeout(timer);$('#story').hidden=true;render()}
@@ -559,6 +643,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='bnext'){const i=BOOKS.indexOf(rb),nx=BOOKS.slice(i+1).concat(BOOKS.slice(0,i)).find(b=>!S.read[b.id])||BOOKS[(i+1)%BOOKS.length];openBook(nx.id)}
  else if(a==='bcat'){bcat=b.dataset.c;render()}
  else if(a==='backup')doBackup();
+ else if(a==='breath')openBreath();
+ else if(a==='bclose')closeBreath();
+ else if(a==='bset'){const k=b.dataset.k,v=b.dataset.v;S.bset[k]=k==='pace'?v:k==='sound'?v==='1':+v;save();bDraw()}
+ else if(a==='bstart')bStart();
+ else if(a==='bskip')bHold();
+ else if(a==='bbreathe')bRecover();
+ else if(a==='bagain'){BR={phase:'intro',holds:[]};bDraw()}
+ else if(a==='bmed'){const med=S.habits.find(isMed);if(med&&!doneToday().includes(med.id)){toggleHabit(med.id);bDraw();toast(med.name+' marked done',null)}}
  else if(a==='refresh')loadFeed(true);
  else if(a==='follow'){S.follow[id]=S.follow[id]===false;render();toast(S.follow[id]===false?'Unfollowed':'Following',null)}
  else if(a==='lsave'){const it=LIVE&&LIVE.items.find(x=>x.id===id);if(S.savedLive[id])delete S.savedLive[id];else if(it)S.savedLive[id]=it;render();toast(S.savedLive[id]?'Saved to your profile':'Removed from saved',null)}
@@ -571,7 +663,7 @@ document.addEventListener('submit',e=>{const f=e.target;
  else if(f.id==='hform'){e.preventDefault();const n=$('#hName').value.trim();if(!n)return;S.habits.push({id:'h'+Date.now(),name:n,icon:newIcon,p:'Small and daily beats big and rare.'});render();toast(`Added ${n} to your stories`,null)}
 });
 document.addEventListener('input',e=>{const id=e.target.id;if(id==='q'||id==='bq'){id==='q'?q=e.target.value:bq=e.target.value;const pos=e.target.selectionStart;render();const i=$('#'+id);i.focus();i.setSelectionRange(pos,pos)}});
-document.addEventListener('keydown',e=>{if(!$('#reader').hidden){if(e.key==='ArrowRight'){e.preventDefault();rGo(rIdx()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();rGo(rIdx()-1)}else if(e.key==='Escape')closeBook()}
+document.addEventListener('keydown',e=>{if(!$('#breath').hidden){if(e.key==='Escape')closeBreath();return}if(!$('#reader').hidden){if(e.key==='ArrowRight'){e.preventDefault();rGo(rIdx()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();rGo(rIdx()-1)}else if(e.key==='Escape')closeBook()}
  else if(!$('#story').hidden){if(e.key==='ArrowRight')snext();else if(e.key==='ArrowLeft')sprev();else if(e.key==='Escape')closeStory()}else if(e.key==='Escape'&&!$('#sheet').hidden)$('#sheet').hidden=true});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
 async function doBackup(){
