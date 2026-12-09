@@ -332,9 +332,15 @@ function seed(){
  return {habits,done,posts,liked:{},saved:{},joined:{c2:dk(new Date(Date.now()-2*864e5))},name:'You',bio:'Getting 1% better, daily.',tab:'home'};
 }
 let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+const hadLocal=!!(S&&Array.isArray(S.habits));
 if(!S||!Array.isArray(S.habits))S=seed();
 S.read=S.read||{};S.bsaved=S.bsaved||{};
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const idb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('rise',1);r.onupgradeneeded=()=>r.result.createObjectStore('snaps');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ const tx=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('snaps',mode),q=fn(t.objectStore('snaps'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+ return {put:(k,v)=>tx('readwrite',st=>st.put(v,k)),keys:()=>tx('readonly',st=>st.getAllKeys()),get:k=>tx('readonly',st=>st.get(k)),del:k=>tx('readwrite',st=>st.delete(k))}})();
+let snapT=null,snapDays=[];
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}clearTimeout(snapT);snapT=setTimeout(snap,1200)};
+async function snap(){try{await idb.put(today(),{saved:Date.now(),data:JSON.parse(JSON.stringify(S))});const ks=(await idb.keys()).map(String).sort();while(ks.length>14)await idb.del(ks.shift());const fresh=ks.reverse();if(fresh.join()!==snapDays.join()){snapDays=fresh;if(S.tab==='profile'&&!document.activeElement?.matches('input,textarea'))render()}}catch(e){}}
 const doneToday=()=>S.done[today()]||[];
 function streak(){let s=0;const d=new Date();if(!(S.done[dk(d)]||[]).length)d.setDate(d.getDate()-1);while((S.done[dk(d)]||[]).length){s++;d.setDate(d.getDate()-1)}return s}
 const totalDone=()=>Object.values(S.done).reduce((a,v)=>a+v.length,0);
@@ -364,6 +370,7 @@ function home(){
  return `<div class="stories" role="list">${S.habits.map((h,i)=>{const on=d.includes(h.id);return `<button class="st ${on?'done':''}" role="listitem" data-act="story" data-i="${i}" aria-label="${esc(h.name)}${on?', done':''}"><span class="rg"><span class="in"><span class="ci">${ic(h.icon,28)}${on?`<span class="ck">${ic('check',13,3)}</span>`:''}</span></span></span><span>${esc(h.name)}</span></button>`}).join('')}
  <button class="st add" data-act="tab" data-tab="profile" aria-label="Add habit"><span class="rg"><span class="ci" style="background:none">${ic('plus',26)}</span></span><span class="muted">New</span></button></div>
  <div class="prog"><b>${k===n&&n?'Perfect day. All habits done.':`${k} of ${n} habits today`}</b><span class="str">${ic('flame',20)}${st} day${st===1?'':'s'}</span><span class="pbar"><i style="width:${n?k/n*100:0}%"></i></span></div>
+ ${needBackup()?`<button class="bod home-bod" style="grid-template-columns:44px 1fr" data-act="backup"><span class="ico" style="color:var(--grow)">${ic('save',22)}</span><span><small>Weekly backup</small><b style="font-size:15px">Tap to save a copy off this phone</b></span></button>`:''}
  ${bodCard(bod(),'home-bod')}
  <div class="note">Tap a circle to open the habit and mark it done. Community posts below are sample content; yours save on this device.</div>
  ${S.posts.map(postHTML).join('')||'<div class="empty">No posts yet. Share your first win.</div>'}<div style="height:16px"></div>`}
@@ -425,7 +432,9 @@ function profile(){
  <button class="btn" style="margin-top:10px">Add habit</button></form>
  <h2 class="h2">Backup</h2><p class="muted" style="margin:-4px 0 10px">Everything is saved only on this phone. Save a backup now and then, and keep it in Files, Google Drive or a chat with yourself. Restoring replaces what's on this phone.</p>
  <div style="display:grid;gap:8px"><button class="btn" style="background:var(--ink);color:var(--app)" data-act="backup">Save a backup file</button><label class="btn" style="display:grid;place-items:center;cursor:pointer">Restore from a backup file<input type="file" id="restore" accept=".json,application/json" style="display:none"></label></div>
- <p class="note" style="padding:6px 0 0">${S.lastBackup?'Last backup: '+esc(S.lastBackup):'No backup saved yet.'}</p>
+ <p class="note" style="padding:6px 0 0">${S.lastBackup?'Last backup file: '+esc(S.lastBackup):'No backup file saved yet.'}</p>
+ <span class="lbl">Automatic daily snapshots on this phone</span>
+ ${snapDays.length?`<div class="chips">${snapDays.map(k=>`<button class="chip" data-act="snap" data-k="${esc(k)}">${k===today()?'Today':new Date(k+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'})}</button>`).join('')}</div><p class="note" style="padding:6px 0 0">Saved automatically as you use the app, last 14 days kept. Tap a day to roll back to it.</p>`:'<p class="note" style="padding:0">The first snapshot is saved a moment after your next change.</p>'}
  <h2 class="h2">Your posts</h2></div>
  ${mine.length?`<div class="pg">${mine.map(p=>`<button style="background:${GR[p.g]}" data-act="goto" data-id="${esc(p.id)}">${esc(p.text.slice(0,70))}</button>`).join('')}</div>`:'<div class="empty">Your wins and reflections will collect here.<br><button class="btn" style="margin-top:12px;max-width:200px" data-act="compose">Share your first post</button></div>'}<div style="height:16px"></div>`}
 function render(){nav();$('#view').innerHTML=({home,explore,activity,library,profile}[S.tab]||home)();save()}
@@ -452,10 +461,12 @@ function cprev(){const t=$('#cText').value||'Your headline appears here',len=t.l
  $('#cprev').innerHTML=`<div class="vis" style="background:${GR[C.g]};border-radius:16px;aspect-ratio:4/3;cursor:default"><span class="vt">${esc(C.type)}</span><p class="vq ${len>110?'s':len>60?'m':''}">${esc(t)}</p></div>`;
  $('#cType').innerHTML=TYPES.map(t=>`<button type="button" class="chip" data-act="ctype" data-t="${t}" aria-pressed="${C.type===t}">${t}</button>`).join('');
  $('#cGrad').innerHTML=GR.map((g,i)=>`<button type="button" class="sw" style="background:${g}" data-act="cgrad" data-i="${i}" aria-pressed="${C.g===i}" aria-label="Colour ${i+1}"></button>`).join('')}
-function compose(pre){C={type:pre?'Reflection':'Win',g:pre?3:0};$('#cText').value=pre||'';$('#cNote').value='';$('#cCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');$('#sheet').hidden=false;cprev();setTimeout(()=>$('#cText').focus(),50)}
+function compose(pre){C={type:pre?'Reflection':'Win',g:pre?3:0};const dr=!pre&&S.draft;$('#cText').value=pre||(dr?dr.text:'');$('#cNote').value=dr?dr.note:'';$('#cCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');$('#sheet').hidden=false;cprev();setTimeout(()=>$('#cText').focus(),50)}
 $('#cText').addEventListener('input',cprev);
+const keepDraft=()=>{const t=$('#cText').value,n=$('#cNote').value;S.draft=(t||n)?{text:t,note:n}:null;save()};
+$('#cText').addEventListener('input',keepDraft);$('#cNote').addEventListener('input',keepDraft);
 $('#cform').addEventListener('submit',e=>{e.preventDefault();const text=$('#cText').value.trim();if(!text)return;
- S.posts.unshift({id:'u'+Date.now(),who:S.name,mine:true,type:C.type,cat:$('#cCat').value,text,note:$('#cNote').value.trim(),g:C.g,ts:Date.now(),likes:0,cm:[]});
+ S.draft=null;S.posts.unshift({id:'u'+Date.now(),who:S.name,mine:true,type:C.type,cat:$('#cCat').value,text,note:$('#cNote').value.trim(),g:C.g,ts:Date.now(),likes:0,cm:[]});
  $('#sheet').hidden=true;S.tab='home';render();window.scrollTo(0,0);toast('Shared to your feed',null)});
 
 /* toast */
@@ -494,6 +505,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='bnext'){const i=BOOKS.indexOf(rb),nx=BOOKS.slice(i+1).concat(BOOKS.slice(0,i)).find(b=>!S.read[b.id])||BOOKS[(i+1)%BOOKS.length];openBook(nx.id)}
  else if(a==='bcat'){bcat=b.dataset.c;render()}
  else if(a==='backup')doBackup();
+ else if(a==='snap'){const k=b.dataset.k;idb.get(k).then(v=>{if(!v||!v.data)return toast('Snapshot not found',null);const prev=S;S=v.data;S.read=S.read||{};S.bsaved=S.bsaved||{};S.tab='profile';render();toast('Rolled back to '+(k===today()?'today':k),()=>{S=prev;render()})}).catch(()=>toast('Could not open snapshots',null))}
  else if(a==='goto'){S.tab='home';render();const el=document.getElementById(id);if(el)el.scrollIntoView()}
 });
 document.addEventListener('submit',e=>{const f=e.target;
@@ -515,8 +527,12 @@ document.addEventListener('change',async e=>{if(e.target.id!=='restore')return;c
  try{const j=JSON.parse(await f.text()),d=j&&j.data;if(!d||!Array.isArray(d.habits)||!Array.isArray(d.posts))throw 0;
   const prev=S;S=d;S.read=S.read||{};S.bsaved=S.bsaved||{};S.tab='profile';render();toast('Backup restored',()=>{S=prev;render()})}
  catch(err){toast('That file isn\'t a Rise backup',null)}e.target.value=''});
+function needBackup(){const mine=S.posts.some(p=>p.mine);if(!mine&&totalDone()<40)return false;if(!S.lastBackup)return true;return (new Date(today())-new Date(S.lastBackup))/864e5>=7}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 render();
+(async()=>{try{const ks=(await idb.keys()).map(String).sort();snapDays=ks.slice().reverse();
+ if(!hadLocal&&ks.length){const v=await idb.get(ks[ks.length-1]);if(v&&v.data&&Array.isArray(v.data.habits)){S=v.data;S.read=S.read||{};S.bsaved=S.bsaved||{};render();toast('Your data was recovered from an automatic snapshot',null);return}}
+ if(S.tab==='profile')render();snap()}catch(e){}})();
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
